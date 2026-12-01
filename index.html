@@ -1,1 +1,3470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F4F0E6" />
+  <title>Stark Archive · Road to Doomsday</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: {
+      sans: ['DM Sans','sans-serif'], heading: ['Playfair Display','serif'], mono: ['DM Mono','monospace']
+    }}}};
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #F4F0E6; color: #29251F; font-family: 'DM Sans', sans-serif; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    ::selection { background: #A34D35; color: #F4F0E6; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #E8E0D1; }
+    ::-webkit-scrollbar-thumb { background: #B7A993; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="env,react,typescript">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
+const Icon = ({name, ...props}) => {
+  const node = window.lucide && window.lucide.icons && window.lucide.icons[name];
+  if (!node) return React.createElement('span', { ...props, 'aria-hidden': true });
+  const renderNode = (n, i) => {
+    if (typeof n === 'string') return n;
+    const [tag, attrs, children] = n;
+    return React.createElement(tag, { key:i, ...attrs }, ...(children || []).map(renderNode));
+  };
+  const [tag, attrs, children] = node;
+  return React.createElement(tag, { ...attrs, ...props, key:undefined }, ...(children || []).map(renderNode));
+};
+const Search = (props) => <Icon name={"Search"} {...props} />;\nconst Check = (props) => <Icon name={"Check"} {...props} />;\nconst X = (props) => <Icon name={"X"} {...props} />;\nconst Clock = (props) => <Icon name={"Clock"} {...props} />;\nconst Film = (props) => <Icon name={"Film"} {...props} />;\nconst Tv = (props) => <Icon name={"Tv"} {...props} />;\nconst Sparkles = (props) => <Icon name={"Sparkles"} {...props} />;\nconst ArrowUpDown = (props) => <Icon name={"ArrowUpDown"} {...props} />;\nconst RotateCcw = (props) => <Icon name={"RotateCcw"} {...props} />;\nconst ChevronRight = (props) => <Icon name={"ChevronRight"} {...props} />;\nconst ChevronLeft = (props) => <Icon name={"ChevronLeft"} {...props} />;\nconst Menu = (props) => <Icon name={"Menu"} {...props} />;\nconst LayoutGrid = (props) => <Icon name={"LayoutGrid"} {...props} />;\nconst List = (props) => <Icon name={"List"} {...props} />;\nconst Minus = (props) => <Icon name={"Minus"} {...props} />;\nconst Plus = (props) => <Icon name={"Plus"} {...props} />;\nconst Eye = (props) => <Icon name={"Eye"} {...props} />;\nconst EyeOff = (props) => <Icon name={"EyeOff"} {...props} />;\nconst ExternalLink = (props) => <Icon name={"ExternalLink"} {...props} />;\nconst AlertCircle = (props) => <Icon name={"AlertCircle"} {...props} />;\nconst Calendar = (props) => <Icon name={"Calendar"} {...props} />;\nconst SlidersHorizontal = (props) => <Icon name={"SlidersHorizontal"} {...props} />;\n
+// ============================================================================
+// 1. CENTRALIZED MCU DATASET (FAITHFUL TO ROAD TO DOOMSDAY · 59 + DOOMSDAY)
+// ============================================================================
+
+type MediaType = 'movie' | 'series' | 'special';
+type WatchTier = 'Must-watch' | 'Recommended' | 'Good to watch' | 'Skippable';
+type ReleaseStatus = 'released' | 'upcoming';
+type WatchOrderMode = 'release' | 'chronological';
+type SortOption = 'release' | 'chronological' | 'oldest' | 'newest';
+type ViewMode = 'grid' | 'list';
+type MarathonScope = 'must-watch' | 'recommended' | 'everything';
+
+interface ArchiveTitle {
+  id: string;
+  num: number;
+  code: string;
+  title: string;
+  year: number;
+  releaseDate: string;
+  type: MediaType;
+  phase: 'Fox X-Men' | 'Phase 1' | 'Phase 2' | 'Phase 3' | 'Phase 4' | 'Phase 5' | 'Phase 6';
+  runtimeMinutes: number;
+  durationLabel: string;
+  episodes?: number;
+  tier: WatchTier;
+  status: ReleaseStatus;
+  releaseOrder: number;
+  chronologicalOrder: number;
+  timelineEra: string;
+  directorOrCreator: string;
+  summary: string;
+  doomsdayNote: string;
+  streamingNote: string;
+  wikiTitle: string;
+}
+
+interface PhaseMeta {
+  id: ArchiveTitle['phase'];
+  code: string;
+  years: string;
+  saga: string;
+  description: string;
+}
+
+const PHASES: PhaseMeta[] = [
+  {
+    id: 'Fox X-Men',
+    code: 'LEGACY-X',
+    years: '2000—2014',
+    saga: 'Legacy Mutant Continuity',
+    description: 'Key 20th Century Fox X-Men films introducing the mutant roster crossing into Avengers: Doomsday.',
+  },
+  {
+    id: 'Phase 1',
+    code: 'PH-01',
+    years: '2008—2012',
+    saga: 'The Infinity Saga',
+    description: 'The Avengers Initiative begins—uniting Iron Man, Captain America, Thor, Hulk, Black Widow, and Hawkeye.',
+  },
+  {
+    id: 'Phase 2',
+    code: 'PH-02',
+    years: '2013—2015',
+    saga: 'The Infinity Saga',
+    description: 'S.H.I.E.L.D. fractures, the cosmos expands, and the first Infinity Stones surface.',
+  },
+  {
+    id: 'Phase 3',
+    code: 'PH-03',
+    years: '2016—2019',
+    saga: 'The Infinity Saga',
+    description: 'Civil War splits Earth’s heroes before the two-part reckoning with Thanos reshapes the universe.',
+  },
+  {
+    id: 'Phase 4',
+    code: 'PH-04',
+    years: '2021—2022',
+    saga: 'The Multiverse Saga',
+    description: 'The Sacred Timeline fractures across theatrical features and the first wave of Disney+ series.',
+  },
+  {
+    id: 'Phase 5',
+    code: 'PH-05',
+    years: '2023—2025',
+    saga: 'The Multiverse Saga',
+    description: 'Loki anchors the multiverse, variants collide in the Void, and the New Avengers assemble.',
+  },
+  {
+    id: 'Phase 6',
+    code: 'PH-06',
+    years: '2025—2026',
+    saga: 'The Multiverse Saga',
+    description: 'The Fantastic Four arrive from Earth-828, Spider-Man charts a new path, and Doomsday approaches.',
+  },
+];
+
+const ARCHIVE_TITLES: ArchiveTitle[] = [
+  {
+    id: 'iron-man',
+    num: 1,
+    code: 'SI-001',
+    title: 'Iron Man',
+    year: 2008,
+    releaseDate: '2008-05-02',
+    type: 'movie',
+    phase: 'Phase 1',
+    runtimeMinutes: 126,
+    durationLabel: '2h 6m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 1,
+    chronologicalOrder: 6,
+    timelineEra: '2008 · Earth-616',
+    directorOrCreator: 'Jon Favreau',
+    summary: 'The first step. Tony Stark becomes Iron Man—and the actor who played him now returns as Doom.',
+    doomsdayNote: 'Establishes Tony Stark’s enduring shadow over the MCU as Robert Downey Jr. steps into Victor von Doom.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Iron Man (2008 film)',
+  },
+  {
+    id: 'incredible-hulk',
+    num: 2,
+    code: 'SI-002',
+    title: 'The Incredible Hulk',
+    year: 2008,
+    releaseDate: '2008-06-13',
+    type: 'movie',
+    phase: 'Phase 1',
+    runtimeMinutes: 112,
+    durationLabel: '1h 52m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 2,
+    chronologicalOrder: 8,
+    timelineEra: '2010 · Earth-616',
+    directorOrCreator: 'Louis Leterrier',
+    summary: 'Of interest mainly for General Thaddeus Ross, who resurfaces years later in Brave New World.',
+    doomsdayNote: 'Introduces General Ross and Samuel Sterns ahead of Phase 5.',
+    streamingNote: 'Disney+ / Rights vary by region',
+    wikiTitle: 'The Incredible Hulk (film)',
+  },
+  {
+    id: 'iron-man-2',
+    num: 3,
+    code: 'SI-003',
+    title: 'Iron Man 2',
+    year: 2010,
+    releaseDate: '2010-05-07',
+    type: 'movie',
+    phase: 'Phase 1',
+    runtimeMinutes: 124,
+    durationLabel: '2h 4m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 3,
+    chronologicalOrder: 7,
+    timelineEra: '2010 · Earth-616',
+    directorOrCreator: 'Jon Favreau',
+    summary: 'Largely groundwork for S.H.I.E.L.D. and Black Widow’s debut. Easily passed over on a tight schedule.',
+    doomsdayNote: 'Expands Stark’s arc and introduces Natasha Romanoff.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Iron Man 2',
+  },
+  {
+    id: 'thor',
+    num: 4,
+    code: 'SI-004',
+    title: 'Thor',
+    year: 2011,
+    releaseDate: '2011-05-06',
+    type: 'movie',
+    phase: 'Phase 1',
+    runtimeMinutes: 115,
+    durationLabel: '1h 55m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 4,
+    chronologicalOrder: 9,
+    timelineEra: '2010 · Asgard / Earth-616',
+    directorOrCreator: 'Kenneth Branagh',
+    summary: 'Asgard, and the rivalry of two brothers that shapes the decade to come.',
+    doomsdayNote: 'Introduces Thor and Loki—both confirmed for Avengers: Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Thor (film)',
+  },
+  {
+    id: 'captain-america-first-avenger',
+    num: 5,
+    code: 'SI-005',
+    title: 'Captain America: The First Avenger',
+    year: 2011,
+    releaseDate: '2011-07-22',
+    type: 'movie',
+    phase: 'Phase 1',
+    runtimeMinutes: 124,
+    durationLabel: '2h 4m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 5,
+    chronologicalOrder: 1,
+    timelineEra: '1942–1945 · Earth-616',
+    directorOrCreator: 'Joe Johnston',
+    summary: 'Steve Rogers before the ice. All the more resonant now that he and Peggy Carter return.',
+    doomsdayNote: 'Establishes Steve Rogers, Peggy Carter, and Bucky Barnes.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Captain America: The First Avenger',
+  },
+  {
+    id: 'the-avengers',
+    num: 6,
+    code: 'SI-006',
+    title: 'The Avengers',
+    year: 2012,
+    releaseDate: '2012-05-04',
+    type: 'movie',
+    phase: 'Phase 1',
+    runtimeMinutes: 143,
+    durationLabel: '2h 23m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 6,
+    chronologicalOrder: 10,
+    timelineEra: '2012 · New York',
+    directorOrCreator: 'Joss Whedon',
+    summary: 'The first assembly, and Loki’s invasion of New York—the nexus point for future branches.',
+    doomsdayNote: 'The foundational Avengers team-up and origin of Loki’s variant timeline.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'The Avengers (2012 film)',
+  },
+  {
+    id: 'iron-man-3',
+    num: 7,
+    code: 'SI-007',
+    title: 'Iron Man 3',
+    year: 2013,
+    releaseDate: '2013-05-03',
+    type: 'movie',
+    phase: 'Phase 2',
+    runtimeMinutes: 130,
+    durationLabel: '2h 10m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 7,
+    chronologicalOrder: 12,
+    timelineEra: '2012 · Earth-616',
+    directorOrCreator: 'Shane Black',
+    summary: 'Tony in the aftermath of New York. A sharp character study rather than a required chapter.',
+    doomsdayNote: 'Introduces Trevor Slattery, who returns in Shang-Chi and Wonder Man.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Iron Man 3',
+  },
+  {
+    id: 'thor-dark-world',
+    num: 8,
+    code: 'SI-008',
+    title: 'Thor: The Dark World',
+    year: 2013,
+    releaseDate: '2013-11-08',
+    type: 'movie',
+    phase: 'Phase 2',
+    runtimeMinutes: 112,
+    durationLabel: '1h 52m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 8,
+    chronologicalOrder: 11,
+    timelineEra: '2013 · Nine Realms',
+    directorOrCreator: 'Alan Taylor',
+    summary: 'Introduces the Reality Stone, but little else of direct consequence for Doomsday.',
+    doomsdayNote: 'Briefly revisited during Endgame’s time heist.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Thor: The Dark World',
+  },
+  {
+    id: 'captain-america-winter-soldier',
+    num: 9,
+    code: 'SI-009',
+    title: 'Captain America: The Winter Soldier',
+    year: 2014,
+    releaseDate: '2014-04-04',
+    type: 'movie',
+    phase: 'Phase 2',
+    runtimeMinutes: 136,
+    durationLabel: '2h 16m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 9,
+    chronologicalOrder: 13,
+    timelineEra: '2014 · Washington, D.C.',
+    directorOrCreator: 'Anthony & Joe Russo',
+    summary: 'A paranoid thriller in which S.H.I.E.L.D. falls, Sam Wilson debuts, and Bucky returns.',
+    doomsdayNote: 'First Russo brothers MCU film; introduces Sam Wilson and Bucky Barnes.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Captain America: The Winter Soldier',
+  },
+  {
+    id: 'guardians-of-the-galaxy',
+    num: 10,
+    code: 'SI-010',
+    title: 'Guardians of the Galaxy',
+    year: 2014,
+    releaseDate: '2014-08-01',
+    type: 'movie',
+    phase: 'Phase 2',
+    runtimeMinutes: 121,
+    durationLabel: '2h 1m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 10,
+    chronologicalOrder: 14,
+    timelineEra: '2014 · Cosmos',
+    directorOrCreator: 'James Gunn',
+    summary: 'A band of misfits, the Power Stone, and our first true glimpse of Thanos’s reach.',
+    doomsdayNote: 'Establishes the cosmic MCU and Infinity Stone lore.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Guardians of the Galaxy (film)',
+  },
+  {
+    id: 'avengers-age-of-ultron',
+    num: 11,
+    code: 'SI-011',
+    title: 'Avengers: Age of Ultron',
+    year: 2015,
+    releaseDate: '2015-05-01',
+    type: 'movie',
+    phase: 'Phase 2',
+    runtimeMinutes: 141,
+    durationLabel: '2h 21m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 11,
+    chronologicalOrder: 16,
+    timelineEra: '2015 · Sokovia',
+    directorOrCreator: 'Joss Whedon',
+    summary: 'Ultron, Sokovia, and the arrival of Wanda Maximoff and Vision.',
+    doomsdayNote: 'Sets up Civil War, WandaVision, and VisionQuest.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Avengers: Age of Ultron',
+  },
+  {
+    id: 'ant-man',
+    num: 12,
+    code: 'SI-012',
+    title: 'Ant-Man',
+    year: 2015,
+    releaseDate: '2015-07-17',
+    type: 'movie',
+    phase: 'Phase 2',
+    runtimeMinutes: 117,
+    durationLabel: '1h 57m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 12,
+    chronologicalOrder: 17,
+    timelineEra: '2015 · San Francisco',
+    directorOrCreator: 'Peyton Reed',
+    summary: 'Light-hearted heist—though Scott Lang and the Quantum Realm prove vital later.',
+    doomsdayNote: 'Introduces Scott Lang, confirmed for Avengers: Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Ant-Man (film)',
+  },
+  {
+    id: 'captain-america-civil-war',
+    num: 13,
+    code: 'SI-013',
+    title: 'Captain America: Civil War',
+    year: 2016,
+    releaseDate: '2016-05-06',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 147,
+    durationLabel: '2h 27m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 13,
+    chronologicalOrder: 18,
+    timelineEra: '2016 · Earth-616',
+    directorOrCreator: 'Anthony & Joe Russo',
+    summary: 'The rupture. The Avengers turn on one another, and never quite recover.',
+    doomsdayNote: 'Essential Russo brothers chapter introducing Black Panther and Spider-Man.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Captain America: Civil War',
+  },
+  {
+    id: 'doctor-strange',
+    num: 14,
+    code: 'SI-014',
+    title: 'Doctor Strange',
+    year: 2016,
+    releaseDate: '2016-11-04',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 115,
+    durationLabel: '1h 55m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 14,
+    chronologicalOrder: 22,
+    timelineEra: '2016–2017 · Kamar-Taj',
+    directorOrCreator: 'Scott Derrickson',
+    summary: 'The mystic arts, alternate dimensions, and the Time Stone enter the story.',
+    doomsdayNote: 'First mentions the multiverse in the MCU.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Doctor Strange (2016 film)',
+  },
+  {
+    id: 'guardians-vol-2',
+    num: 15,
+    code: 'SI-015',
+    title: 'Guardians of the Galaxy Vol. 2',
+    year: 2017,
+    releaseDate: '2017-05-05',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 136,
+    durationLabel: '2h 16m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 15,
+    chronologicalOrder: 15,
+    timelineEra: '2014 · Cosmos',
+    directorOrCreator: 'James Gunn',
+    summary: 'A tender family tale, though not required for what follows on the road to Doomsday.',
+    doomsdayNote: 'Character development for the Guardians ahead of Infinity War.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Guardians of the Galaxy Vol. 2',
+  },
+  {
+    id: 'spider-man-homecoming',
+    num: 16,
+    code: 'SI-016',
+    title: 'Spider-Man: Homecoming',
+    year: 2017,
+    releaseDate: '2017-07-07',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 133,
+    durationLabel: '2h 13m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 16,
+    chronologicalOrder: 21,
+    timelineEra: '2016 · New York',
+    directorOrCreator: 'Jon Watts',
+    summary: 'Peter Parker finds his footing in Tony Stark’s shadow. Pleasant, not essential.',
+    doomsdayNote: 'Begins Peter Parker’s solo trilogy.',
+    streamingNote: 'Sony / Regional streaming varies',
+    wikiTitle: 'Spider-Man: Homecoming',
+  },
+  {
+    id: 'thor-ragnarok',
+    num: 17,
+    code: 'SI-017',
+    title: 'Thor: Ragnarok',
+    year: 2017,
+    releaseDate: '2017-11-03',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 130,
+    durationLabel: '2h 10m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 17,
+    chronologicalOrder: 23,
+    timelineEra: '2017 · Sakaar / Asgard',
+    directorOrCreator: 'Taika Waititi',
+    summary: 'Asgard falls, Thor is remade, and the road leads straight into Thanos’s flagship.',
+    doomsdayNote: 'Direct bridge into Infinity War and key chapter for Thor and Loki.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Thor: Ragnarok',
+  },
+  {
+    id: 'black-panther',
+    num: 18,
+    code: 'SI-018',
+    title: 'Black Panther',
+    year: 2018,
+    releaseDate: '2018-02-16',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 134,
+    durationLabel: '2h 14m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 18,
+    chronologicalOrder: 20,
+    timelineEra: '2016 · Wakanda',
+    directorOrCreator: 'Ryan Coogler',
+    summary: 'Wakanda opens its doors to the world, introducing Shuri and M’Baku.',
+    doomsdayNote: 'Introduces Wakanda’s leadership confirmed for Avengers: Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Black Panther (film)',
+  },
+  {
+    id: 'avengers-infinity-war',
+    num: 19,
+    code: 'SI-019',
+    title: 'Avengers: Infinity War',
+    year: 2018,
+    releaseDate: '2018-04-27',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 149,
+    durationLabel: '2h 29m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 19,
+    chronologicalOrder: 25,
+    timelineEra: '2018 · Earth-616 / Cosmos',
+    directorOrCreator: 'Anthony & Joe Russo',
+    summary: 'Thanos completes his collection. The defining loss of the Infinity Saga.',
+    doomsdayNote: 'Must-watch Russo brothers event setting the emotional baseline for Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Avengers: Infinity War',
+  },
+  {
+    id: 'ant-man-and-the-wasp',
+    num: 20,
+    code: 'SI-020',
+    title: 'Ant-Man and the Wasp',
+    year: 2018,
+    releaseDate: '2018-07-06',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 118,
+    durationLabel: '1h 58m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 20,
+    chronologicalOrder: 24,
+    timelineEra: '2018 · San Francisco',
+    directorOrCreator: 'Peyton Reed',
+    summary: 'Watch for its closing scene and Ava Starr / Ghost’s debut; the rest may be skipped.',
+    doomsdayNote: 'Introduces Ghost (New Avengers) and traps Scott in the Quantum Realm.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Ant-Man and the Wasp',
+  },
+  {
+    id: 'captain-marvel',
+    num: 21,
+    code: 'SI-021',
+    title: 'Captain Marvel',
+    year: 2019,
+    releaseDate: '2019-03-08',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 123,
+    durationLabel: '2h 3m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 21,
+    chronologicalOrder: 2,
+    timelineEra: '1995 · Earth-616',
+    directorOrCreator: 'Anna Boden & Ryan Fleck',
+    summary: 'A nineties prequel introducing Carol Danvers and young Monica Rambeau. Optional.',
+    doomsdayNote: 'Establishes the Rambeau family thread leading into The Marvels.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Captain Marvel (film)',
+  },
+  {
+    id: 'avengers-endgame',
+    num: 22,
+    code: 'SI-022',
+    title: 'Avengers: Endgame',
+    year: 2019,
+    releaseDate: '2019-04-26',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 181,
+    durationLabel: '3h 1m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 22,
+    chronologicalOrder: 26,
+    timelineEra: '2023 · Earth-616 / Time Heist',
+    directorOrCreator: 'Anthony & Joe Russo',
+    summary: 'The great reckoning, and the close of an era. Indispensable.',
+    doomsdayNote: 'Sparks Loki’s timeline split, passes the shield to Sam Wilson, and defines the stakes.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Avengers: Endgame',
+  },
+  {
+    id: 'spider-man-far-from-home',
+    num: 23,
+    code: 'SI-023',
+    title: 'Spider-Man: Far From Home',
+    year: 2019,
+    releaseDate: '2019-07-02',
+    type: 'movie',
+    phase: 'Phase 3',
+    runtimeMinutes: 129,
+    durationLabel: '2h 9m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 23,
+    chronologicalOrder: 30,
+    timelineEra: '2024 · Europe',
+    directorOrCreator: 'Jon Watts',
+    summary: 'Peter in a world without Tony, ending on a public revelation that breaks his life open.',
+    doomsdayNote: 'Directly triggers the multiversal crisis of No Way Home.',
+    streamingNote: 'Sony / Regional streaming varies',
+    wikiTitle: 'Spider-Man: Far From Home',
+  },
+  {
+    id: 'wandavision',
+    num: 24,
+    code: 'SI-024',
+    title: 'WandaVision',
+    year: 2021,
+    releaseDate: '2021-01-15',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 350,
+    durationLabel: '5h 50m · 9 eps',
+    episodes: 9,
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 24,
+    chronologicalOrder: 28,
+    timelineEra: '2023 · Westview',
+    directorOrCreator: 'Jac Schaeffer',
+    summary: 'Grief takes strange forms, Wanda becomes the Scarlet Witch, and White Vision is born.',
+    doomsdayNote: 'Sets up Multiverse of Madness, Monica Rambeau, Agatha All Along, and VisionQuest.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'WandaVision',
+  },
+  {
+    id: 'falcon-winter-soldier',
+    num: 25,
+    code: 'SI-025',
+    title: 'The Falcon and the Winter Soldier',
+    year: 2021,
+    releaseDate: '2021-03-19',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 300,
+    durationLabel: '5h · 6 eps',
+    episodes: 6,
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 25,
+    chronologicalOrder: 29,
+    timelineEra: '2024 · Earth-616',
+    directorOrCreator: 'Malcolm Spellman',
+    summary: 'Sam Wilson earns the right to carry the shield while John Walker and Valentina emerge.',
+    doomsdayNote: 'Essential setup for Sam Wilson, Joaquin Torres, Bucky, and U.S. Agent.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'The Falcon and the Winter Soldier',
+  },
+  {
+    id: 'loki-s1',
+    num: 26,
+    code: 'SI-026',
+    title: 'Loki Season 1',
+    year: 2021,
+    releaseDate: '2021-06-09',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 290,
+    durationLabel: '4h 50m · 6 eps',
+    episodes: 6,
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 26,
+    chronologicalOrder: 27,
+    timelineEra: 'Outside Time · TVA',
+    directorOrCreator: 'Michael Waldron',
+    summary: 'The Time Variance Authority, and the moment the multiverse breaks open.',
+    doomsdayNote: 'Must-watch foundation for the TVA and the Multiverse Saga.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Loki (TV series)',
+  },
+  {
+    id: 'black-widow',
+    num: 27,
+    code: 'SI-027',
+    title: 'Black Widow',
+    year: 2021,
+    releaseDate: '2021-07-09',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 134,
+    durationLabel: '2h 14m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 27,
+    chronologicalOrder: 19,
+    timelineEra: '2016 · Earth-616',
+    directorOrCreator: 'Cate Shortland',
+    summary: 'A farewell to Natasha, and an introduction to her sister Yelena Belova and Red Guardian.',
+    doomsdayNote: 'Introduces Yelena Belova and Red Guardian ahead of Thunderbolts*.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Black Widow (2021 film)',
+  },
+  {
+    id: 'shang-chi',
+    num: 28,
+    code: 'SI-028',
+    title: 'Shang-Chi and the Legend of the Ten Rings',
+    year: 2021,
+    releaseDate: '2021-09-03',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 132,
+    durationLabel: '2h 12m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 28,
+    chronologicalOrder: 31,
+    timelineEra: '2024 · San Francisco / Ta Lo',
+    directorOrCreator: 'Destin Daniel Cretton',
+    summary: 'A new hero of real stature, wielding the Ten Rings and confirmed for Doomsday.',
+    doomsdayNote: 'Introduces Simu Liu’s Shang-Chi and the mysterious beacon inside the Ten Rings.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Shang-Chi and the Legend of the Ten Rings',
+  },
+  {
+    id: 'eternals',
+    num: 29,
+    code: 'SI-029',
+    title: 'Eternals',
+    year: 2021,
+    releaseDate: '2021-11-05',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 156,
+    durationLabel: '2h 36m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 29,
+    chronologicalOrder: 32,
+    timelineEra: '2024 · Earth-616',
+    directorOrCreator: 'Chloé Zhao',
+    summary: 'Grand cosmic lore whose petrified Celestial later supplies Earth’s Adamantium.',
+    doomsdayNote: 'Creates Celestial Island referenced in Captain America: Brave New World.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Eternals (film)',
+  },
+  {
+    id: 'hawkeye',
+    num: 30,
+    code: 'SI-030',
+    title: 'Hawkeye',
+    year: 2021,
+    releaseDate: '2021-11-24',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 300,
+    durationLabel: '5h · 6 eps',
+    episodes: 6,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 30,
+    chronologicalOrder: 34,
+    timelineEra: 'Dec 2024 · New York',
+    directorOrCreator: 'Jonathan Igla',
+    summary: 'A Christmas tale that passes the bow to Kate Bishop and continues Yelena’s arc.',
+    doomsdayNote: 'Optional street-level chapter introducing Kate Bishop and Kingpin.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Hawkeye (miniseries)',
+  },
+  {
+    id: 'spider-man-no-way-home',
+    num: 31,
+    code: 'SI-031',
+    title: 'Spider-Man: No Way Home',
+    year: 2021,
+    releaseDate: '2021-12-17',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 148,
+    durationLabel: '2h 28m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 31,
+    chronologicalOrder: 33,
+    timelineEra: '2024 · Earth-616 / Multiverse',
+    directorOrCreator: 'Jon Watts',
+    summary: 'Universes spill into one another—and the world forgets Peter Parker.',
+    doomsdayNote: 'Demonstrates cross-universe fractures and resets Peter ahead of Brand New Day.',
+    streamingNote: 'Sony / Regional streaming varies',
+    wikiTitle: 'Spider-Man: No Way Home',
+  },
+  {
+    id: 'moon-knight',
+    num: 32,
+    code: 'SI-032',
+    title: 'Moon Knight',
+    year: 2022,
+    releaseDate: '2022-03-30',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 290,
+    durationLabel: '4h 50m · 6 eps',
+    episodes: 6,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 32,
+    chronologicalOrder: 36,
+    timelineEra: '2025 · London / Egypt',
+    directorOrCreator: 'Jeremy Slater',
+    summary: 'A self-contained supernatural thriller. Not required for Doomsday.',
+    doomsdayNote: 'Standalone mythological series.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Moon Knight (miniseries)',
+  },
+  {
+    id: 'doctor-strange-mom',
+    num: 33,
+    code: 'SI-033',
+    title: 'Doctor Strange in the Multiverse of Madness',
+    year: 2022,
+    releaseDate: '2022-05-06',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 126,
+    durationLabel: '2h 6m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 33,
+    chronologicalOrder: 35,
+    timelineEra: '2024 · Multiverse',
+    directorOrCreator: 'Sam Raimi',
+    summary: 'Incursions are explained: the very threat at the centre of Avengers: Doomsday.',
+    doomsdayNote: 'Must-watch: formally defines multiversal Incursions and alternate-universe collisions.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Doctor Strange in the Multiverse of Madness',
+  },
+  {
+    id: 'ms-marvel',
+    num: 34,
+    code: 'SI-034',
+    title: 'Ms. Marvel',
+    year: 2022,
+    releaseDate: '2022-06-08',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 280,
+    durationLabel: '4h 40m · 6 eps',
+    episodes: 6,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 34,
+    chronologicalOrder: 39,
+    timelineEra: '2025 · Jersey City',
+    directorOrCreator: 'Bisha K. Ali',
+    summary: 'The origin of Kamala Khan, leading directly into The Marvels.',
+    doomsdayNote: 'Introduces Kamala Khan and her cosmic bangle.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Ms. Marvel (miniseries)',
+  },
+  {
+    id: 'thor-love-and-thunder',
+    num: 35,
+    code: 'SI-035',
+    title: 'Thor: Love and Thunder',
+    year: 2022,
+    releaseDate: '2022-07-08',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 119,
+    durationLabel: '1h 59m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 35,
+    chronologicalOrder: 38,
+    timelineEra: '2025 · New Asgard / Cosmos',
+    directorOrCreator: 'Taika Waititi',
+    summary: 'Where Thor stands now, and the child he has sworn to protect.',
+    doomsdayNote: 'Establishes Thor’s current status quo ahead of Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Thor: Love and Thunder',
+  },
+  {
+    id: 'she-hulk',
+    num: 36,
+    code: 'SI-036',
+    title: 'She-Hulk: Attorney at Law',
+    year: 2022,
+    releaseDate: '2022-08-18',
+    type: 'series',
+    phase: 'Phase 4',
+    runtimeMinutes: 270,
+    durationLabel: '4h 30m · 9 eps',
+    episodes: 9,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 36,
+    chronologicalOrder: 40,
+    timelineEra: '2025 · Los Angeles',
+    directorOrCreator: 'Jessica Gao',
+    summary: 'A legal comedy of manners. Easily skipped on a Doomsday catch-up.',
+    doomsdayNote: 'Lighthearted side chapter featuring Bruce Banner and Matt Murdock.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'She-Hulk: Attorney at Law',
+  },
+  {
+    id: 'werewolf-by-night',
+    num: 37,
+    code: 'SI-037',
+    title: 'Werewolf by Night',
+    year: 2022,
+    releaseDate: '2022-10-07',
+    type: 'special',
+    phase: 'Phase 4',
+    runtimeMinutes: 53,
+    durationLabel: '53m · Special',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 37,
+    chronologicalOrder: 41,
+    timelineEra: '2025 · Bloodstone Manor',
+    directorOrCreator: 'Michael Giacchino',
+    summary: 'An elegant monochrome curiosity, entirely standalone.',
+    doomsdayNote: 'Marvel Studios Special Presentation with no direct Doomsday tie-in.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Werewolf by Night (TV special)',
+  },
+  {
+    id: 'black-panther-wakanda-forever',
+    num: 38,
+    code: 'SI-038',
+    title: 'Black Panther: Wakanda Forever',
+    year: 2022,
+    releaseDate: '2022-11-11',
+    type: 'movie',
+    phase: 'Phase 4',
+    runtimeMinutes: 161,
+    durationLabel: '2h 41m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 38,
+    chronologicalOrder: 37,
+    timelineEra: '2025 · Wakanda / Talokan',
+    directorOrCreator: 'Ryan Coogler',
+    summary: 'Wakanda in mourning; Shuri takes up the mantle and Namor’s kingdom rises.',
+    doomsdayNote: 'Establishes Shuri, M’Baku, Namor, and Namora—all confirmed for Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Black Panther: Wakanda Forever',
+  },
+  {
+    id: 'guardians-holiday-special',
+    num: 39,
+    code: 'SI-039',
+    title: 'The Guardians of the Galaxy Holiday Special',
+    year: 2022,
+    releaseDate: '2022-11-25',
+    type: 'special',
+    phase: 'Phase 4',
+    runtimeMinutes: 44,
+    durationLabel: '44m · Special',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 39,
+    chronologicalOrder: 42,
+    timelineEra: 'Dec 2025 · Knowhere',
+    directorOrCreator: 'James Gunn',
+    summary: 'A brief seasonal diversion bridging into Guardians Vol. 3.',
+    doomsdayNote: 'Optional holiday special.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'The Guardians of the Galaxy Holiday Special',
+  },
+  {
+    id: 'ant-man-quantumania',
+    num: 40,
+    code: 'SI-040',
+    title: 'Ant-Man and the Wasp: Quantumania',
+    year: 2023,
+    releaseDate: '2023-02-17',
+    type: 'movie',
+    phase: 'Phase 5',
+    runtimeMinutes: 125,
+    durationLabel: '2h 5m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 40,
+    chronologicalOrder: 43,
+    timelineEra: '2026 · Quantum Realm',
+    directorOrCreator: 'Peyton Reed',
+    summary: 'Its central Kang storyline has since been set aside. For completists only.',
+    doomsdayNote: 'Updates Scott and Cassie Lang’s status ahead of Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Ant-Man and the Wasp: Quantumania',
+  },
+  {
+    id: 'guardians-vol-3',
+    num: 41,
+    code: 'SI-041',
+    title: 'Guardians of the Galaxy Vol. 3',
+    year: 2023,
+    releaseDate: '2023-05-05',
+    type: 'movie',
+    phase: 'Phase 5',
+    runtimeMinutes: 150,
+    durationLabel: '2h 30m',
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 41,
+    chronologicalOrder: 44,
+    timelineEra: '2026 · Knowhere / Cosmos',
+    directorOrCreator: 'James Gunn',
+    summary: 'A moving farewell to the original Guardians, though apart from the main road.',
+    doomsdayNote: 'Concludes the Guardians trilogy and brings Peter Quill back to Earth.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Guardians of the Galaxy Vol. 3',
+  },
+  {
+    id: 'secret-invasion',
+    num: 42,
+    code: 'SI-042',
+    title: 'Secret Invasion',
+    year: 2023,
+    releaseDate: '2023-06-21',
+    type: 'series',
+    phase: 'Phase 5',
+    runtimeMinutes: 250,
+    durationLabel: '4h 10m · 6 eps',
+    episodes: 6,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 42,
+    chronologicalOrder: 45,
+    timelineEra: '2026 · Earth-616',
+    directorOrCreator: 'Kyle Bradstreet',
+    summary: 'Nick Fury and a rogue Skrull faction. Optional.',
+    doomsdayNote: 'Optional espionage miniseries preceding The Marvels.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Secret Invasion (miniseries)',
+  },
+  {
+    id: 'loki-s2',
+    num: 43,
+    code: 'SI-043',
+    title: 'Loki Season 2',
+    year: 2023,
+    releaseDate: '2023-10-05',
+    type: 'series',
+    phase: 'Phase 5',
+    runtimeMinutes: 300,
+    durationLabel: '5h · 6 eps',
+    episodes: 6,
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 43,
+    chronologicalOrder: 46,
+    timelineEra: 'Outside Time · Yggdrasil',
+    directorOrCreator: 'Eric Martin',
+    summary: 'Loki becomes the living guardian of every timeline. Strongly advised.',
+    doomsdayNote: 'Loki’s Multiversal Tree is the exact reality framework imperiled in Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Loki season 2',
+  },
+  {
+    id: 'the-marvels',
+    num: 44,
+    code: 'SI-044',
+    title: 'The Marvels',
+    year: 2023,
+    releaseDate: '2023-11-10',
+    type: 'movie',
+    phase: 'Phase 5',
+    runtimeMinutes: 105,
+    durationLabel: '1h 45m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 44,
+    chronologicalOrder: 47,
+    timelineEra: '2026 · Earth-616 / Space',
+    directorOrCreator: 'Nia DaCosta',
+    summary: 'Three heroines, swapped places—and a final scene with familiar mutant faces.',
+    doomsdayNote: 'Mid-credits scene strands Monica Rambeau alongside Hank McCoy / Beast in an X-Men universe.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'The Marvels',
+  },
+  {
+    id: 'echo',
+    num: 45,
+    code: 'SI-045',
+    title: 'Echo',
+    year: 2024,
+    releaseDate: '2024-01-09',
+    type: 'series',
+    phase: 'Phase 5',
+    runtimeMinutes: 200,
+    durationLabel: '3h 20m · 5 eps',
+    episodes: 5,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 45,
+    chronologicalOrder: 48,
+    timelineEra: '2025 · Oklahoma',
+    directorOrCreator: 'Marion Dayre',
+    summary: 'A grounded Marvel Spotlight spin-off. Not required for Doomsday.',
+    doomsdayNote: 'Sets up Wilson Fisk’s mayoral run in Daredevil: Born Again.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Echo (miniseries)',
+  },
+  {
+    id: 'x-men-2000',
+    num: 46,
+    code: 'SI-046',
+    title: 'X-Men',
+    year: 2000,
+    releaseDate: '2000-07-14',
+    type: 'movie',
+    phase: 'Fox X-Men',
+    runtimeMinutes: 104,
+    durationLabel: '1h 44m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 46,
+    chronologicalOrder: 3,
+    timelineEra: '2000 · Earth-10005',
+    directorOrCreator: 'Bryan Singer',
+    summary: 'The original mutants. Professor X, Magneto, Cyclops, and Mystique return in Doomsday.',
+    doomsdayNote: 'Introduces the legacy Fox X-Men stars confirmed for Avengers: Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'X-Men (film)',
+  },
+  {
+    id: 'x2-2003',
+    num: 47,
+    code: 'SI-047',
+    title: 'X2: X-Men United',
+    year: 2003,
+    releaseDate: '2003-05-02',
+    type: 'movie',
+    phase: 'Fox X-Men',
+    runtimeMinutes: 134,
+    durationLabel: '2h 14m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 47,
+    chronologicalOrder: 4,
+    timelineEra: '2003 · Earth-10005',
+    directorOrCreator: 'Bryan Singer',
+    summary: 'The finest of the early X-Men films, introducing Alan Cumming’s Nightcrawler.',
+    doomsdayNote: 'Deepens the legacy mutant roster returning in Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'X2 (film)',
+  },
+  {
+    id: 'x-men-dofp',
+    num: 48,
+    code: 'SI-048',
+    title: 'X-Men: Days of Future Past',
+    year: 2014,
+    releaseDate: '2014-05-23',
+    type: 'movie',
+    phase: 'Fox X-Men',
+    runtimeMinutes: 132,
+    durationLabel: '2h 12m',
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 48,
+    chronologicalOrder: 5,
+    timelineEra: '1973 / 2023 · Earth-10005',
+    directorOrCreator: 'Bryan Singer',
+    summary: 'Two generations of X-Men bound together across time to prevent extinction.',
+    doomsdayNote: 'Unites the classic X-Men timeline ahead of its convergence with Earth-616.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'X-Men: Days of Future Past',
+  },
+  {
+    id: 'deadpool-and-wolverine',
+    num: 49,
+    code: 'SI-049',
+    title: 'Deadpool & Wolverine',
+    year: 2024,
+    releaseDate: '2024-07-26',
+    type: 'movie',
+    phase: 'Phase 5',
+    runtimeMinutes: 128,
+    durationLabel: '2h 8m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 49,
+    chronologicalOrder: 49,
+    timelineEra: '2024 · Earth-10005 / Void',
+    directorOrCreator: 'Shawn Levy',
+    summary: 'The Void, the TVA, Anchor Beings, and the old Fox universe meeting the MCU.',
+    doomsdayNote: 'Bridges Fox X-Men lore with the TVA and introduces Channing Tatum’s Gambit.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Deadpool & Wolverine',
+  },
+  {
+    id: 'agatha-all-along',
+    num: 50,
+    code: 'SI-050',
+    title: 'Agatha All Along',
+    year: 2024,
+    releaseDate: '2024-09-18',
+    type: 'series',
+    phase: 'Phase 5',
+    runtimeMinutes: 330,
+    durationLabel: '5h 30m · 9 eps',
+    episodes: 9,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 50,
+    chronologicalOrder: 50,
+    timelineEra: '2026 · Westview',
+    directorOrCreator: 'Jac Schaeffer',
+    summary: 'A witch’s road, spun out of WandaVision and bridging toward VisionQuest.',
+    doomsdayNote: 'Second chapter of the WandaVision trilogy.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Agatha All Along (miniseries)',
+  },
+  {
+    id: 'captain-america-brave-new-world',
+    num: 51,
+    code: 'SI-051',
+    title: 'Captain America: Brave New World',
+    year: 2025,
+    releaseDate: '2025-02-14',
+    type: 'movie',
+    phase: 'Phase 5',
+    runtimeMinutes: 118,
+    durationLabel: '1h 58m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 51,
+    chronologicalOrder: 51,
+    timelineEra: '2026–2027 · Washington, D.C.',
+    directorOrCreator: 'Julius Onah',
+    summary: 'Sam Wilson’s first big-screen outing as Captain America; the call for Avengers returns.',
+    doomsdayNote: 'Directly tasks Sam Wilson with rebuilding the Avengers and warns of other worlds.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Captain America: Brave New World',
+  },
+  {
+    id: 'daredevil-born-again-s1',
+    num: 52,
+    code: 'SI-052',
+    title: 'Daredevil: Born Again Season 1',
+    year: 2025,
+    releaseDate: '2025-03-04',
+    type: 'series',
+    phase: 'Phase 5',
+    runtimeMinutes: 400,
+    durationLabel: '6h 40m · 9 eps',
+    episodes: 9,
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 52,
+    chronologicalOrder: 52,
+    timelineEra: '2027 · New York',
+    directorOrCreator: 'Dario Scardapane',
+    summary: 'Hell’s Kitchen, grim and excellent—though off the main multiversal road.',
+    doomsdayNote: 'Grounds New York street-level continuity.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Daredevil: Born Again',
+  },
+  {
+    id: 'thunderbolts',
+    num: 53,
+    code: 'SI-053',
+    title: 'Thunderbolts*',
+    year: 2025,
+    releaseDate: '2025-05-02',
+    type: 'movie',
+    phase: 'Phase 5',
+    runtimeMinutes: 127,
+    durationLabel: '2h 7m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 53,
+    chronologicalOrder: 53,
+    timelineEra: '2027 · Earth-616',
+    directorOrCreator: 'Jake Schreier',
+    summary: 'Yelena’s unlikely company is unveiled as the New Avengers alongside Sentry. Essential.',
+    doomsdayNote: 'Must-watch: forms the New Avengers and directly teases the Fantastic Four’s arrival.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Thunderbolts*',
+  },
+  {
+    id: 'ironheart',
+    num: 54,
+    code: 'SI-054',
+    title: 'Ironheart',
+    year: 2025,
+    releaseDate: '2025-06-24',
+    type: 'series',
+    phase: 'Phase 5',
+    runtimeMinutes: 260,
+    durationLabel: '4h 20m · 6 eps',
+    episodes: 6,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 54,
+    chronologicalOrder: 54,
+    timelineEra: '2026 · Chicago',
+    directorOrCreator: 'Chinaka Hodge',
+    summary: 'The story of Riri Williams in Chicago. Not required for Doomsday.',
+    doomsdayNote: 'Concludes Phase 5 by contrasting armored tech with dark magic.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Ironheart (miniseries)',
+  },
+  {
+    id: 'fantastic-four-first-steps',
+    num: 55,
+    code: 'SI-055',
+    title: 'The Fantastic Four: First Steps',
+    year: 2025,
+    releaseDate: '2025-07-25',
+    type: 'movie',
+    phase: 'Phase 6',
+    runtimeMinutes: 115,
+    durationLabel: '1h 55m',
+    tier: 'Must-watch',
+    status: 'released',
+    releaseOrder: 55,
+    chronologicalOrder: 55,
+    timelineEra: '1964 · Earth-828',
+    directorOrCreator: 'Matt Shakman',
+    summary: 'Marvel’s first family, from retro-futurist Earth-828—and soon to cross over.',
+    doomsdayNote: 'Must-watch: introduces Reed, Sue, Johnny, Ben, and Earth-828’s link to Victor von Doom.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'The Fantastic Four: First Steps',
+  },
+  {
+    id: 'wonder-man',
+    num: 56,
+    code: 'SI-056',
+    title: 'Wonder Man',
+    year: 2026,
+    releaseDate: '2026-01-27',
+    type: 'series',
+    phase: 'Phase 6',
+    runtimeMinutes: 240,
+    durationLabel: '4h · 8 eps',
+    episodes: 8,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 56,
+    chronologicalOrder: 56,
+    timelineEra: '2027 · Hollywood',
+    directorOrCreator: 'Destin Daniel Cretton',
+    summary: 'A sharp Hollywood satire following Simon Williams. Optional.',
+    doomsdayNote: 'Standalone character study within Earth-616.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Wonder Man (TV series)',
+  },
+  {
+    id: 'daredevil-born-again-s2',
+    num: 57,
+    code: 'SI-057',
+    title: 'Daredevil: Born Again Season 2',
+    year: 2026,
+    releaseDate: '2026-03-24',
+    type: 'series',
+    phase: 'Phase 6',
+    runtimeMinutes: 400,
+    durationLabel: '6h 40m · 8 eps',
+    episodes: 8,
+    tier: 'Skippable',
+    status: 'released',
+    releaseOrder: 57,
+    chronologicalOrder: 57,
+    timelineEra: '2027–2028 · New York',
+    directorOrCreator: 'Dario Scardapane',
+    summary: 'Continues Matt Murdock’s war on the streets under Mayor Fisk.',
+    doomsdayNote: 'Grounded New York storyline parallel to Brand New Day.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'Daredevil: Born Again',
+  },
+  {
+    id: 'spider-man-brand-new-day',
+    num: 58,
+    code: 'SI-058',
+    title: 'Spider-Man: Brand New Day',
+    year: 2026,
+    releaseDate: '2026-07-31',
+    type: 'movie',
+    phase: 'Phase 6',
+    runtimeMinutes: 130,
+    durationLabel: '2h 10m',
+    tier: 'Recommended',
+    status: 'released',
+    releaseOrder: 58,
+    chronologicalOrder: 58,
+    timelineEra: '2028 · New York',
+    directorOrCreator: 'Destin Daniel Cretton',
+    summary: 'Where Peter Parker stands alongside Bruce Banner, Punisher, and Yelena as the final hour approaches.',
+    doomsdayNote: 'Final theatrical MCU feature before Doomsday, anchoring Earth-616’s 2028 present day.',
+    streamingNote: 'Sony Pictures release / Regional streaming varies',
+    wikiTitle: 'Spider-Man: Brand New Day',
+  },
+  {
+    id: 'visionquest',
+    num: 59,
+    code: 'SI-059',
+    title: 'VisionQuest',
+    year: 2026,
+    releaseDate: '2026-10-13',
+    type: 'series',
+    phase: 'Phase 6',
+    runtimeMinutes: 360,
+    durationLabel: '6h · 8 eps',
+    episodes: 8,
+    tier: 'Good to watch',
+    status: 'released',
+    releaseOrder: 59,
+    chronologicalOrder: 59,
+    timelineEra: '2028 · Earth-616',
+    directorOrCreator: 'Terry Matalas',
+    summary: 'The final chapter of the WandaVision trilogy. Paul Bettany’s Vision returns, and so does Ultron.',
+    doomsdayNote: 'Concludes the WandaVision arc right before Avengers: Doomsday.',
+    streamingNote: 'Disney+',
+    wikiTitle: 'VisionQuest',
+  },
+  // ===================== UPCOMING / FINALE =====================
+  {
+    id: 'avengers-doomsday',
+    num: 60,
+    code: 'SI-060',
+    title: 'Avengers: Doomsday',
+    year: 2026,
+    releaseDate: '2026-12-18',
+    type: 'movie',
+    phase: 'Phase 6',
+    runtimeMinutes: 165,
+    durationLabel: 'In cinemas Dec 18, 2026',
+    tier: 'Must-watch',
+    status: 'upcoming',
+    releaseOrder: 60,
+    chronologicalOrder: 60,
+    timelineEra: 'Multiversal Convergence',
+    directorOrCreator: 'Anthony & Joe Russo',
+    summary: 'The finale of this map. The Avengers, New Avengers, Wakanda, Fantastic Four, and X-Men collide against Victor von Doom.',
+    doomsdayNote: 'Exclusively in theaters December 18, 2026 (US) · December 17, 2026 (International).',
+    streamingNote: 'Exclusively in Theaters',
+    wikiTitle: 'Avengers: Doomsday',
+  },
+  {
+    id: 'avengers-secret-wars',
+    num: 61,
+    code: 'SI-061',
+    title: 'Avengers: Secret Wars',
+    year: 2027,
+    releaseDate: '2027-12-17',
+    type: 'movie',
+    phase: 'Phase 6',
+    runtimeMinutes: 180,
+    durationLabel: 'Announced · Dec 17, 2027',
+    tier: 'Must-watch',
+    status: 'upcoming',
+    releaseOrder: 61,
+    chronologicalOrder: 61,
+    timelineEra: 'Multiverse Saga Finale',
+    directorOrCreator: 'Anthony & Joe Russo',
+    summary: 'The officially announced direct sequel to Avengers: Doomsday closing out Phase 6.',
+    doomsdayNote: 'Scheduled for theatrical release on December 17, 2027.',
+    streamingNote: 'Upcoming Theatrical Release',
+    wikiTitle: 'Avengers: Secret Wars',
+  },
+];
+
+const SEEDED_POSTERS: Record<string, string> = {
+  'iron-man': 'https://upload.wikimedia.org/wikipedia/en/0/02/Iron_Man_%282008_film%29_poster.jpg',
+  'incredible-hulk': 'https://upload.wikimedia.org/wikipedia/en/f/f0/The_Incredible_Hulk_%28film%29_poster.jpg',
+  'iron-man-2': 'https://upload.wikimedia.org/wikipedia/en/e/ed/Iron_Man_2_poster.jpg',
+  'thor': 'https://upload.wikimedia.org/wikipedia/en/9/95/Thor_%28film%29_poster.jpg',
+  'captain-america-first-avenger': 'https://upload.wikimedia.org/wikipedia/en/3/37/Captain_America_The_First_Avenger_poster.jpg',
+  'the-avengers': 'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg',
+  'iron-man-3': 'https://upload.wikimedia.org/wikipedia/en/1/19/Iron_Man_3_poster.jpg',
+  'thor-dark-world': 'https://upload.wikimedia.org/wikipedia/en/7/7f/Thor_The_Dark_World_poster.jpg',
+  'captain-america-winter-soldier': 'https://upload.wikimedia.org/wikipedia/en/9/9e/Captain_America_The_Winter_Soldier_poster.jpg',
+  'guardians-of-the-galaxy': 'https://upload.wikimedia.org/wikipedia/en/3/33/Guardians_of_the_Galaxy_%28film%29_poster.jpg',
+  'avengers-age-of-ultron': 'https://upload.wikimedia.org/wikipedia/en/f/ff/Avengers_Age_of_Ultron_poster.jpg',
+  'ant-man': 'https://upload.wikimedia.org/wikipedia/en/1/12/Ant-Man_%28film%29_poster.jpg',
+  'captain-america-civil-war': 'https://upload.wikimedia.org/wikipedia/en/5/53/Captain_America_Civil_War_poster.jpg',
+  'doctor-strange': 'https://upload.wikimedia.org/wikipedia/en/a/a1/Doctor_Strange_%282016_film%29_poster.jpg',
+  'guardians-vol-2': 'https://upload.wikimedia.org/wikipedia/en/3/32/Guardians_of_the_Galaxy_Vol._2_poster.jpg',
+  'spider-man-homecoming': 'https://upload.wikimedia.org/wikipedia/en/f/f9/Spider-Man_Homecoming_poster.jpg',
+  'thor-ragnarok': 'https://upload.wikimedia.org/wikipedia/en/7/7d/Thor_Ragnarok_poster.jpg',
+  'black-panther': 'https://upload.wikimedia.org/wikipedia/en/d/d6/Black_Panther_%28film%29_poster.jpg',
+  'avengers-infinity-war': 'https://upload.wikimedia.org/wikipedia/en/4/4d/Avengers_Infinity_War_poster.jpg',
+  'ant-man-and-the-wasp': 'https://upload.wikimedia.org/wikipedia/en/2/2c/Ant-Man_and_the_Wasp_poster.jpg',
+  'captain-marvel': 'https://upload.wikimedia.org/wikipedia/en/4/4e/Captain_Marvel_%28film%29_poster.jpg',
+  'avengers-endgame': 'https://upload.wikimedia.org/wikipedia/en/0/0d/Avengers_Endgame_poster.jpg',
+  'spider-man-far-from-home': 'https://upload.wikimedia.org/wikipedia/en/b/bd/Spider-Man_Far_From_Home_poster.jpg',
+  'loki-s1': 'https://upload.wikimedia.org/wikipedia/en/c/c9/Loki_season_1_poster.jpeg',
+  'black-widow': 'https://upload.wikimedia.org/wikipedia/en/e/e9/Black_Widow_%282021_film%29_poster.jpg',
+  'shang-chi': 'https://upload.wikimedia.org/wikipedia/en/7/74/Shang-Chi_and_the_Legend_of_the_Ten_Rings_poster.jpeg',
+  'eternals': 'https://upload.wikimedia.org/wikipedia/en/9/9b/Eternals_%28film%29_poster.jpeg',
+  'spider-man-no-way-home': 'https://upload.wikimedia.org/wikipedia/en/0/00/Spider-Man_No_Way_Home_poster.jpg',
+  'moon-knight': 'https://upload.wikimedia.org/wikipedia/zh/0/08/Moon_Knight_%28TV_series%29_poster.jpg',
+  'doctor-strange-mom': 'https://upload.wikimedia.org/wikipedia/en/1/17/Doctor_Strange_in_the_Multiverse_of_Madness_poster.jpg',
+  'thor-love-and-thunder': 'https://upload.wikimedia.org/wikipedia/en/8/88/Thor_Love_and_Thunder_poster.jpeg',
+  'black-panther-wakanda-forever': 'https://upload.wikimedia.org/wikipedia/en/3/3b/Black_Panther_Wakanda_Forever_poster.jpg',
+  'ant-man-quantumania': 'https://upload.wikimedia.org/wikipedia/en/3/30/Ant-Man_and_the_Wasp_Quantumania_poster.jpg',
+  'guardians-vol-3': 'https://upload.wikimedia.org/wikipedia/en/7/74/Guardians_of_the_Galaxy_Vol._3_poster.jpg',
+  'loki-s2': 'https://upload.wikimedia.org/wikipedia/en/4/4b/Loki_season_2_poster.jpg',
+  'the-marvels': 'https://upload.wikimedia.org/wikipedia/en/7/7a/The_Marvels_poster.jpg',
+  'x-men-2000': 'https://upload.wikimedia.org/wikipedia/en/8/81/X-MenfilmPoster.jpg',
+  'x2-2003': 'https://upload.wikimedia.org/wikipedia/en/3/3e/X2_poster.jpg',
+  'x-men-dofp': 'https://upload.wikimedia.org/wikipedia/en/0/0c/X-Men_Days_of_Future_Past_poster.jpg',
+  'deadpool-and-wolverine': 'https://upload.wikimedia.org/wikipedia/en/4/4c/Deadpool_%26_Wolverine_poster.jpg',
+  'captain-america-brave-new-world': 'https://upload.wikimedia.org/wikipedia/en/a/a4/Captain_America_Brave_New_World_poster.jpg',
+  'thunderbolts': 'https://upload.wikimedia.org/wikipedia/en/9/90/Thunderbolts%2A_poster.jpg',
+  'fantastic-four-first-steps': 'https://upload.wikimedia.org/wikipedia/en/1/13/The_Fantastic_Four_First_Steps_poster.jpg',
+  'spider-man-brand-new-day': 'https://upload.wikimedia.org/wikipedia/en/9/9a/Spider-Man_Brand_New_Day_poster.jpg',
+  'visionquest': 'https://cdn.marvel.com/content/2x/visionquest_lob_mas_min_mob_01.webp',
+  'avengers-doomsday': 'https://upload.wikimedia.org/wikipedia/en/e/ee/Avengers_Doomsday_poster.jpg',
+};
+
+const SAGA_RECAP = [
+  {
+    era: '2008—2012',
+    code: 'ACT I',
+    title: 'The team comes together',
+    body: 'Iron Man, Captain America, Thor, and the Hulk each get their start. When Loki attacks New York with the Tesseract, they fight as the Avengers for the first time.',
+  },
+  {
+    era: '2013—2019',
+    code: 'ACT II',
+    title: 'Thanos and the snap',
+    body: 'The team splits over government oversight. Thanos collects all six Infinity Stones and wipes out half of all life. The survivors undo it with a time heist, but Tony and Natasha fall, and Steve retires.',
+  },
+  {
+    era: '2021—2023',
+    code: 'ACT III',
+    title: 'The multiverse opens',
+    body: 'Loki breaks the Sacred Timeline into endless branching universes. Collisions between realities, called incursions, threaten total annihilation—until Loki takes the throne holding the timelines together.',
+  },
+  {
+    era: '2024—2026',
+    code: 'ACT IV',
+    title: 'A new team for a new threat',
+    body: 'Sam Wilson steps up as Captain America, the Thunderbolts become the New Avengers, and the Fantastic Four cross over from Earth-828. Then Victor von Doom arrives.',
+  },
+];
+
+// ============================================================================
+// 2. HELPERS: STORAGE, FILTERING, TIME & MARATHON SCHEDULER
+// ============================================================================
+
+const STORAGE_KEYS = {
+  watched: 'stark_doomsday_watched_v1',
+  posters: 'stark_doomsday_posters_v2',
+  order: 'stark_doomsday_order_v1',
+};
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage<T>(key: string, val: T): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(val));
+  } catch {
+    // Gracefully ignore storage errors
+  }
+}
+
+function formatDuration(totalMinutes: number): string {
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+interface FilterState {
+  tier: 'all' | WatchTier;
+  type: 'all' | MediaType;
+  phase: 'all' | ArchiveTitle['phase'];
+  hideWatched: boolean;
+  search: string;
+  sort: SortOption;
+}
+
+function filterAndSort(
+  titles: ArchiveTitle[],
+  filters: FilterState,
+  watchedSet: Set<string>
+): ArchiveTitle[] {
+  const q = filters.search.trim().toLowerCase();
+  const filtered = titles.filter((item) => {
+    if (filters.tier !== 'all' && item.tier !== filters.tier) return false;
+    if (filters.type !== 'all' && item.type !== filters.type) return false;
+    if (filters.phase !== 'all' && item.phase !== filters.phase) return false;
+    if (filters.hideWatched && watchedSet.has(item.id)) return false;
+    if (q) {
+      const hay = `${item.title} ${item.year} ${item.phase} ${item.directorOrCreator} ${item.summary} ${item.tier}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  return [...filtered].sort((a, b) => {
+    switch (filters.sort) {
+      case 'chronological':
+        return a.chronologicalOrder - b.chronologicalOrder;
+      case 'oldest':
+        return a.releaseDate.localeCompare(b.releaseDate);
+      case 'newest':
+        return b.releaseDate.localeCompare(a.releaseDate);
+      case 'release':
+      default:
+        return a.releaseOrder - b.releaseOrder;
+    }
+  });
+}
+
+interface MarathonDay {
+  day: number;
+  items: ArchiveTitle[];
+  totalMinutes: number;
+}
+
+function buildMarathonSchedule(
+  releasedTitles: ArchiveTitle[],
+  watchedSet: Set<string>,
+  days: number,
+  scope: MarathonScope
+): { schedule: MarathonDay[]; totalTitles: number; totalMinutes: number; avgPerDay: number } {
+  const pool = releasedTitles.filter((t) => {
+    if (watchedSet.has(t.id)) return false;
+    if (scope === 'must-watch') return t.tier === 'Must-watch';
+    if (scope === 'recommended') return t.tier === 'Must-watch' || t.tier === 'Recommended';
+    return true;
+  });
+
+  const totalMinutes = pool.reduce((sum, t) => sum + t.runtimeMinutes, 0);
+  const clampedDays = Math.max(1, Math.min(days, Math.max(1, pool.length)));
+
+  if (pool.length === 0) {
+    return { schedule: [], totalTitles: 0, totalMinutes: 0, avgPerDay: 0 };
+  }
+
+  // Partition in watch order so every day has roughly equal runtime
+  const targetPerDay = totalMinutes / clampedDays;
+  const schedule: MarathonDay[] = [];
+  let cursor = 0;
+
+  for (let d = 1; d <= clampedDays; d++) {
+    const remainingDays = clampedDays - d;
+    const dayItems: ArchiveTitle[] = [];
+    let dayMins = 0;
+
+    while (cursor < pool.length) {
+      const remainingItemsAfterThis = pool.length - (cursor + 1);
+      if (dayItems.length === 0) {
+        dayItems.push(pool[cursor]);
+        dayMins += pool[cursor].runtimeMinutes;
+        cursor++;
+        if (remainingItemsAfterThis < remainingDays) break;
+      } else if (remainingDays === 0) {
+        dayItems.push(pool[cursor]);
+        dayMins += pool[cursor].runtimeMinutes;
+        cursor++;
+      } else {
+        const nextMins = pool[cursor].runtimeMinutes;
+        const diffIfAdd = Math.abs(dayMins + nextMins - targetPerDay);
+        const diffIfStop = Math.abs(dayMins - targetPerDay);
+        if (remainingItemsAfterThis >= remainingDays && diffIfAdd < diffIfStop) {
+          dayItems.push(pool[cursor]);
+          dayMins += nextMins;
+          cursor++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    if (dayItems.length > 0) {
+      schedule.push({ day: d, items: dayItems, totalMinutes: dayMins });
+    }
+  }
+
+  return {
+    schedule,
+    totalTitles: pool.length,
+    totalMinutes,
+    avgPerDay: Math.round(totalMinutes / Math.max(1, schedule.length)),
+  };
+}
+
+// ============================================================================
+// 3. OFFICIAL POSTER COVER WITH STARK ARCHIVAL FALLBACK PLATE
+// ============================================================================
+
+const PosterCover: React.FC<{
+  item: ArchiveTitle;
+  posterUrl?: string;
+  isWatched: boolean;
+}> = ({ item, posterUrl, isWatched }) => {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [posterUrl]);
+
+  const showImg = Boolean(posterUrl && !failed);
+
+  return (
+    <div className="relative w-full aspect-[2/3] overflow-hidden rounded-[4px] bg-[#EEE8DC] border border-[#D4C7B2] select-none">
+      {showImg ? (
+        <img
+          src={posterUrl}
+          alt={`${item.title} (${item.year}) official poster`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover block transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div className="w-full h-full p-4 flex flex-col justify-between bg-[#E8E0D1] text-[#29251F]">
+          <div className="flex items-center justify-between text-[9px] uppercase tracking-[0.2em] text-[#776D60] border-b border-[#D4C7B2] pb-2">
+            <span>{item.code}</span>
+            <span>{item.year}</span>
+          </div>
+          <div className="my-auto py-4">
+            <div className="w-8 h-0.5 bg-[#A34D35] mb-3" />
+            <p className="font-heading text-base font-semibold leading-snug text-[#29251F]">{item.title}</p>
+            <p className="mt-1.5 text-[10px] uppercase tracking-[0.16em] text-[#776D60]">{item.phase}</p>
+          </div>
+          <div className="text-[9px] uppercase tracking-[0.18em] text-[#776D60] border-t border-[#D4C7B2] pt-2 truncate">
+            {item.directorOrCreator}
+          </div>
+        </div>
+      )}
+
+      {/* Compact top-left catalog number */}
+      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-[2px] text-[10px] font-heading font-semibold tracking-[0.08em] bg-[#F4F0E6]/85 text-[#29251F] tabular-nums">
+        {String(item.num).padStart(2, '0')}
+      </span>
+
+      {/* Compact watched indicator */}
+      {isWatched && (
+        <span className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center bg-[#737B64] text-[#F4F0E6] shadow-sm">
+          <Check className="w-3 h-3 stroke-[2.75]" />
+        </span>
+      )}
+
+      {item.status === 'upcoming' && (
+        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-[2px] text-[9px] uppercase tracking-[0.12em] font-semibold bg-[#A34D35] text-[#F4F0E6]">
+          Soon
+        </span>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// 4. INTERACTIVE HORIZONTAL ROAD MAP (SIGNATURE DOOMSDAY.LETSCINEMA FEATURE)
+// ============================================================================
+
+const RoadMapCanvas: React.FC<{
+  allTitles: ArchiveTitle[];
+  visibleIds: Set<string>;
+  watchedSet: Set<string>;
+  selectedId: string | null;
+  onSelectTitle: (item: ArchiveTitle) => void;
+}> = ({ allTitles, visibleIds, watchedSet, selectedId, onSelectTitle }) => {
+  const [hovered, setHovered] = useState<ArchiveTitle | null>(null);
+
+  const mapItems = useMemo(() => allTitles.slice(0, 60), [allTitles]);
+
+  const getNodeRadius = (mins: number, isFinale: boolean) => {
+    if (isFinale) return 15;
+    if (mins >= 320) return 13;
+    if (mins >= 220) return 11;
+    if (mins >= 145) return 9.5;
+    if (mins >= 115) return 8;
+    return 6.5;
+  };
+
+  const getNodeColors = (item: ArchiveTitle, isWatched: boolean, isSelected: boolean) => {
+    if (item.id === 'avengers-doomsday') {
+      return { fill: '#A34D35', stroke: '#29251F', text: '#F4F0E6' };
+    }
+    if (isWatched) {
+      return { fill: '#737B64', stroke: isSelected ? '#29251F' : '#737B64', text: '#F4F0E6' };
+    }
+    switch (item.tier) {
+      case 'Must-watch':
+        return { fill: '#A34D35', stroke: isSelected ? '#29251F' : '#A34D35', text: '#F4F0E6' };
+      case 'Recommended':
+        return { fill: '#8B3F2A', stroke: isSelected ? '#29251F' : '#A34D35', text: '#29251F' };
+      case 'Good to watch':
+        return { fill: '#EEE8DC', stroke: isSelected ? '#A34D35' : '#776D60', text: '#29251F' };
+      case 'Skippable':
+      default:
+        return { fill: '#F4F0E6', stroke: isSelected ? '#A34D35' : '#D4C7B2', text: '#776D60' };
+    }
+  };
+
+  const colWidth = 34;
+  const leftPad = 110;
+  const svgWidth = leftPad + mapItems.length * colWidth + 64;
+  const filmY = 74;
+  const seriesY = 140;
+
+  return (
+    <div className="bg-[#E8E0D1] border border-[#D4C7B2]">
+      {/* Map Header / Live Hover Readout */}
+      <div className="px-4 sm:px-6 py-3 border-b border-[#D4C7B2] flex flex-wrap items-center justify-between gap-3 bg-[#EEE8DC]/60">
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.18em] text-[#776D60]">
+          <span className="w-2 h-2 bg-[#A34D35]" />
+          <span className="font-heading text-[#29251F]">CHRONICLE MAP · NODES 01—60</span>
+        </div>
+        <div className="text-xs text-[#776D60] min-h-[18px]">
+          {hovered ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <strong className="font-heading text-[#29251F]">
+                {String(hovered.num).padStart(2, '0')}. {hovered.title}
+              </strong>
+              <span>· {hovered.year}</span>
+              <span>· {hovered.durationLabel}</span>
+              <span className="text-[#A34D35]">· {hovered.tier}</span>
+            </span>
+          ) : (
+            <span>Hover or select any node on the map to inspect its archive dossier</span>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable Two-Track Interactive SVG Map */}
+      <div className="overflow-x-auto px-2 py-4">
+        <svg
+          width={svgWidth}
+          height={196}
+          viewBox={`0 0 ${svgWidth} 196`}
+          className="block"
+          role="img"
+          aria-label="Interactive Marvel Road to Doomsday map plotting 59 titles and Avengers: Doomsday across Film and Series tracks"
+        >
+          {/* Track labels */}
+          <text x="16" y={filmY + 4} fill="#776D60" fontSize="10" letterSpacing="1.6" fontFamily="Space Grotesk, sans-serif">
+            FILMS
+          </text>
+          <text x="16" y={seriesY + 4} fill="#776D60" fontSize="10" letterSpacing="1.6" fontFamily="Space Grotesk, sans-serif">
+            SERIES &amp; SP.
+          </text>
+
+          {/* Track guide lines */}
+          <line x1={leftPad - 12} y1={filmY} x2={svgWidth - 24} y2={filmY} stroke="#D4C7B2" strokeWidth="1" />
+          <line x1={leftPad - 12} y1={seriesY} x2={svgWidth - 24} y2={seriesY} stroke="#D4C7B2" strokeWidth="1" strokeDasharray="3 4" />
+
+          {/* Connecting path through all 60 nodes */}
+          <polyline
+            fill="none"
+            stroke="#D4C7B2"
+            strokeWidth="1"
+            opacity="0.65"
+            points={mapItems
+              .map((item, i) => {
+                const x = leftPad + i * colWidth;
+                const y = item.type === 'movie' ? filmY : seriesY;
+                return `${x},${y}`;
+              })
+              .join(' ')}
+          />
+
+          {/* Nodes */}
+          {mapItems.map((item, i) => {
+            const x = leftPad + i * colWidth;
+            const y = item.type === 'movie' ? filmY : seriesY;
+            const isFinale = item.id === 'avengers-doomsday';
+            const isWatched = watchedSet.has(item.id);
+            const isVisible = isFinale || visibleIds.has(item.id);
+            const isSelected = selectedId === item.id;
+            const r = getNodeRadius(item.runtimeMinutes, isFinale);
+            const colors = getNodeColors(item, isWatched, isSelected);
+            const showYearTick = i === 0 || mapItems[i - 1].year !== item.year;
+
+            return (
+              <g
+                key={item.id}
+                onClick={() => onSelectTitle(item)}
+                onMouseEnter={() => setHovered(item)}
+                onMouseLeave={() => setHovered(null)}
+                className="cursor-pointer"
+                opacity={isVisible ? 1 : 0.2}
+              >
+                {/* Year tick on top */}
+                {showYearTick && (
+                  <g>
+                    <line x1={x} y1={24} x2={x} y2={166} stroke="#D4C7B2" strokeWidth="0.6" opacity="0.45" />
+                    <text
+                      x={x}
+                      y={18}
+                      textAnchor="middle"
+                      fill="#776D60"
+                      fontSize="9"
+                      fontFamily="Inter, sans-serif"
+                    >
+                      {item.year}
+                    </text>
+                  </g>
+                )}
+
+                {/* Selection ring */}
+                {isSelected && (
+                  <circle cx={x} cy={y} r={r + 4} fill="none" stroke="#A34D35" strokeWidth="1.5" />
+                )}
+
+                {/* Main circle */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={r}
+                  fill={colors.fill}
+                  stroke={colors.stroke}
+                  strokeWidth={isFinale ? 2 : 1.4}
+                />
+
+                {/* Number inside circle */}
+                <text
+                  x={x}
+                  y={y + 3.2}
+                  textAnchor="middle"
+                  fill={colors.text}
+                  fontSize={isFinale ? '9.5' : '8'}
+                  fontWeight="600"
+                  fontFamily="Space Grotesk, sans-serif"
+                >
+                  {item.num}
+                </text>
+
+                {isFinale && (
+                  <text
+                    x={x}
+                    y={y + 29}
+                    textAnchor="middle"
+                    fill="#A34D35"
+                    fontSize="9"
+                    fontWeight="600"
+                    letterSpacing="1.2"
+                    fontFamily="Space Grotesk, sans-serif"
+                  >
+                    DOOMSDAY
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Legend Bar */}
+      <div className="px-4 sm:px-6 py-3 border-t border-[#D4C7B2] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#776D60]">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#A34D35]" /> Must-watch
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#8B3F2A] border border-[#A34D35]" /> Recommended
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#EEE8DC] border border-[#776D60]" /> Good to watch
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#F4F0E6] border border-[#D4C7B2]" /> Skippable
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#737B64]" /> Watched
+          </span>
+        </div>
+        <span className="text-[10px] uppercase tracking-[0.16em]">Bigger circle = longer runtime</span>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 5. DETAIL DOSSIER MODAL
+// ============================================================================
+
+const TitleModal: React.FC<{
+  item: ArchiveTitle | null;
+  posterUrl?: string;
+  isWatched: boolean;
+  onClose: () => void;
+  onToggleWatched: (id: string) => void;
+  onNavigate: (dir: 'prev' | 'next') => void;
+}> = ({ item, posterUrl, isWatched, onClose, onToggleWatched, onNavigate }) => {
+  useEffect(() => {
+    if (!item) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') onNavigate('prev');
+      if (e.key === 'ArrowRight') onNavigate('next');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [item, onClose, onNavigate]);
+
+  if (!item) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#F4F0E6]/85 backdrop-blur-sm"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dossier-title"
+    >
+      <div
+        className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-[#E8E0D1] border border-[#D4C7B2] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top bar */}
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 sm:px-7 py-3.5 bg-[#EEE8DC] border-b border-[#D4C7B2]">
+          <span className="text-[10px] font-heading uppercase tracking-[0.22em] text-[#776D60]">
+            STARK ARCHIVE FILE · {item.code} · {item.phase.toUpperCase()}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('prev')}
+              aria-label="Previous entry"
+              className="p-1.5 border border-[#D4C7B2] bg-[#E8E0D1] text-[#29251F] hover:border-[#A34D35]"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('next')}
+              aria-label="Next entry"
+              className="p-1.5 border border-[#D4C7B2] bg-[#E8E0D1] text-[#29251F] hover:border-[#A34D35]"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="p-1.5 border border-[#D4C7B2] bg-[#E8E0D1] text-[#29251F] hover:text-[#A34D35] ml-1"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-7">
+          <div className="md:col-span-5">
+            <PosterCover item={item} posterUrl={posterUrl} isWatched={isWatched} />
+          </div>
+
+          <div className="md:col-span-7 flex flex-col justify-between space-y-5">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.2em]">
+                <span className="px-2 py-0.5 bg-[#EEE8DC] border border-[#D4C7B2] text-[#A34D35] font-medium">
+                  {item.tier}
+                </span>
+                <span className="text-[#776D60]">
+                  {item.type === 'movie' ? 'Feature Film' : item.type === 'series' ? 'Disney+ Series' : 'Special'}
+                </span>
+                <span className="text-[#D4C7B2]">·</span>
+                <span className="text-[#776D60]">{item.year}</span>
+              </div>
+
+              <h2 id="dossier-title" className="font-heading text-2xl sm:text-3xl font-semibold text-[#29251F] leading-tight">
+                {item.title}
+              </h2>
+
+              <p className="text-sm text-[#29251F]/90 leading-relaxed">{item.summary}</p>
+
+              {/* Spec table */}
+              <div className="grid grid-cols-2 gap-3 p-4 bg-[#F4F0E6] border border-[#D4C7B2] text-xs">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#776D60]">Release Order</p>
+                  <p className="mt-1 font-heading font-medium text-[#29251F]">#{item.releaseOrder} ({item.releaseDate})</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#776D60]">Chronological Era</p>
+                  <p className="mt-1 font-heading font-medium text-[#29251F]">#{item.chronologicalOrder} · {item.timelineEra}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#776D60]">Duration</p>
+                  <p className="mt-1 font-medium text-[#29251F]">{item.durationLabel}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#776D60]">Availability</p>
+                  <p className="mt-1 font-medium text-[#29251F]">{item.streamingNote}</p>
+                </div>
+                <div className="col-span-2 pt-2.5 border-t border-[#D4C7B2]">
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#776D60]">Director / Showrunner</p>
+                  <p className="mt-1 font-medium text-[#29251F]">{item.directorOrCreator}</p>
+                </div>
+              </div>
+
+              {/* Doomsday relevance */}
+              <div className="p-4 bg-[#EEE8DC] border-l-2 border-[#A34D35]">
+                <p className="text-[10px] font-heading uppercase tracking-[0.18em] text-[#A34D35] mb-1">
+                  DOOMSDAY BRIEFING NOTE
+                </p>
+                <p className="text-xs sm:text-sm text-[#29251F] leading-relaxed">{item.doomsdayNote}</p>
+              </div>
+            </div>
+
+            {item.status === 'released' && (
+              <div className="pt-3 border-t border-[#D4C7B2] flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onToggleWatched(item.id)}
+                  className={`flex-1 py-3 px-4 text-xs font-heading uppercase tracking-[0.18em] font-medium transition-colors inline-flex items-center justify-center gap-2 ${
+                    isWatched
+                      ? 'bg-[#737B64] text-[#F4F0E6] hover:bg-[#616954]'
+                      : 'bg-[#A34D35] text-[#F4F0E6] hover:bg-[#8B3F2A] hover:text-[#F4F0E6]'
+                  }`}
+                >
+                  {isWatched ? <EyeOff className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+                  {isWatched ? 'Marked as Watched' : 'Mark as Watched'}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 6. MAIN APPLICATION (STARK INDUSTRIES · ROAD TO DOOMSDAY)
+// ============================================================================
+
+export default function App() {
+  const [watchedIds, setWatchedIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.watched, [])
+  );
+  const [posterMap, setPosterMap] = useState<Record<string, string>>(() => ({
+    ...SEEDED_POSTERS,
+    ...readStorage<Record<string, string>>(STORAGE_KEYS.posters, {}),
+  }));
+  const [watchOrderMode, setWatchOrderMode] = useState<WatchOrderMode>(() =>
+    readStorage<WatchOrderMode>(STORAGE_KEYS.order, 'release')
+  );
+
+  const [filters, setFilters] = useState<FilterState>({
+    tier: 'all',
+    type: 'all',
+    phase: 'all',
+    hideWatched: false,
+    search: '',
+    sort: watchOrderMode === 'chronological' ? 'chronological' : 'release',
+  });
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [releaseRegion, setReleaseRegion] = useState<'intl' | 'us'>('us');
+  const [selectedTitle, setSelectedTitle] = useState<ArchiveTitle | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  // Marathon Planner State (mirrors doomsday.letscinema.com)
+  const [marathonDays, setMarathonDays] = useState<number>(15);
+  const [marathonScope, setMarathonScope] = useState<MarathonScope>('recommended');
+
+  // Live Countdown State (US Dec 18, 2026 / Intl Dec 17, 2026)
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.watched, watchedIds);
+  }, [watchedIds]);
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.order, watchOrderMode);
+  }, [watchOrderMode]);
+
+  // Hydrate official theatrical & series posters via public CORS-enabled Wikipedia API
+  useEffect(() => {
+    let cancelled = false;
+    const uniqueWikiTitles = Array.from(new Set(ARCHIVE_TITLES.map((t) => t.wikiTitle)));
+    const chunks: string[][] = [];
+    for (let i = 0; i < uniqueWikiTitles.length; i += 40) {
+      chunks.push(uniqueWikiTitles.slice(i, i + 40));
+    }
+
+    async function loadPosters() {
+      const resolvedByWiki: Record<string, string> = {};
+      await Promise.all(
+        chunks.map(async (chunk) => {
+          try {
+            const url =
+              'https://en.wikipedia.org/w/api.php?action=query&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*&titles=' +
+              encodeURIComponent(chunk.join('|'));
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const data = await res.json();
+            const q = data?.query;
+            if (!q) return;
+
+            const norm: Record<string, string> = {};
+            (q.normalized || []).forEach((n: { from: string; to: string }) => {
+              norm[n.from] = n.to;
+            });
+            const redir: Record<string, string> = {};
+            (q.redirects || []).forEach((r: { from: string; to: string }) => {
+              redir[r.from] = r.to;
+            });
+
+            const thumbs: Record<string, string> = {};
+            Object.values(q.pages || {}).forEach((p: unknown) => {
+              const page = p as { title?: string; thumbnail?: { source?: string } };
+              if (page.title && page.thumbnail?.source) {
+                thumbs[page.title] = page.thumbnail.source;
+              }
+            });
+
+            chunk.forEach((orig) => {
+              const s1 = norm[orig] || orig;
+              const fin = redir[s1] || s1;
+              const src = thumbs[fin] || thumbs[s1] || thumbs[orig];
+              if (src) resolvedByWiki[orig] = src;
+            });
+          } catch {
+            // Keep seeded posters & technical fallback
+          }
+        })
+      );
+
+      // Hydrate any remaining series/specials from TVMaze & iTunes public CORS APIs
+      const tvMazeResolved: Record<string, string> = {};
+      const missingTitles = ARCHIVE_TITLES.filter((t) => !SEEDED_POSTERS[t.id]);
+
+      await Promise.all(
+        missingTitles.map(async (item) => {
+          const cleanName = item.title.replace(/\s+Season\s+\d+/i, '').trim();
+          if (item.type === 'series') {
+            try {
+              const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(cleanName)}`);
+              if (res.ok) {
+                const show = await res.json();
+                const img = show?.image?.medium || show?.image?.original;
+                if (img && typeof img === 'string') {
+                  tvMazeResolved[item.id] = img.replace(/^http:/, 'https:');
+                  return;
+                }
+              }
+            } catch {
+              // Fall through to iTunes
+            }
+          }
+          try {
+            const mediaParam = item.type === 'series' ? 'tvShow' : 'movie';
+            const res = await fetch(
+              `https://itunes.apple.com/search?term=${encodeURIComponent(cleanName)}&media=${mediaParam}&limit=1`
+            );
+            if (res.ok) {
+              const data = await res.json();
+              const art = data?.results?.[0]?.artworkUrl100;
+              if (art && typeof art === 'string') {
+                tvMazeResolved[item.id] = art.replace('100x100bb', '600x900bb');
+              }
+            }
+          } catch {
+            // Keep Wikipedia or fallback plate
+          }
+        })
+      );
+
+      if (cancelled) return;
+      setPosterMap((prev) => {
+        const next = { ...prev, ...SEEDED_POSTERS };
+        ARCHIVE_TITLES.forEach((t) => {
+          if (!SEEDED_POSTERS[t.id]) {
+            if (tvMazeResolved[t.id]) {
+              next[t.id] = tvMazeResolved[t.id];
+            } else if (resolvedByWiki[t.wikiTitle]) {
+              next[t.id] = resolvedByWiki[t.wikiTitle];
+            }
+          }
+        });
+        writeStorage(STORAGE_KEYS.posters, next);
+        return next;
+      });
+    }
+
+    loadPosters();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const watchedSet = useMemo(() => new Set(watchedIds), [watchedIds]);
+  const releasedTitles = useMemo(() => ARCHIVE_TITLES.filter((t) => t.status === 'released'), []);
+  const upcomingTitles = useMemo(() => ARCHIVE_TITLES.filter((t) => t.status === 'upcoming'), []);
+
+  const filteredReleased = useMemo(
+    () => filterAndSort(releasedTitles, filters, watchedSet),
+    [releasedTitles, filters, watchedSet]
+  );
+
+  const visibleIds = useMemo(() => new Set(filteredReleased.map((t) => t.id)), [filteredReleased]);
+
+  const stats = useMemo(() => {
+    const mustWatchCount = releasedTitles.filter((t) => t.tier === 'Must-watch').length;
+    const recPlusMustCount = releasedTitles.filter(
+      (t) => t.tier === 'Must-watch' || t.tier === 'Recommended'
+    ).length;
+    const watchedList = releasedTitles.filter((t) => watchedSet.has(t.id));
+    const totalMinutes = releasedTitles.reduce((acc, t) => acc + t.runtimeMinutes, 0);
+    const watchedMinutes = watchedList.reduce((acc, t) => acc + t.runtimeMinutes, 0);
+    const remainingMinutes = Math.max(0, totalMinutes - watchedMinutes);
+    const pct = releasedTitles.length > 0 ? Math.round((watchedList.length / releasedTitles.length) * 100) : 0;
+
+    const byPhase = PHASES.map((p) => {
+      const items = releasedTitles.filter((t) => t.phase === p.id);
+      const done = items.filter((t) => watchedSet.has(t.id)).length;
+      return {
+        ...p,
+        total: items.length,
+        done,
+        pct: items.length > 0 ? Math.round((done / items.length) * 100) : 0,
+      };
+    });
+
+    return {
+      total: releasedTitles.length,
+      mustWatchCount,
+      recPlusMustCount,
+      watchedCount: watchedList.length,
+      remainingMinutes,
+      totalMinutes,
+      pct,
+      byPhase,
+    };
+  }, [releasedTitles, watchedSet]);
+
+  const marathon = useMemo(
+    () => buildMarathonSchedule(releasedTitles, watchedSet, marathonDays, marathonScope),
+    [releasedTitles, watchedSet, marathonDays, marathonScope]
+  );
+
+  // Countdown to Dec 17 (Intl) or Dec 18 (US), 2026
+  const doomsdayMs = Date.parse(releaseRegion === 'intl' ? '2026-12-17T00:00:00' : '2026-12-18T00:00:00');
+  const diffMs = Math.max(0, doomsdayMs - nowMs);
+  const cdDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const cdHours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+  const cdMins = Math.floor((diffMs / (1000 * 60)) % 60);
+  const cdSecs = Math.floor((diffMs / 1000) % 60);
+
+  const toggleWatched = useCallback((id: string) => {
+    setWatchedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }, []);
+
+  const handleWatchOrderChange = useCallback((mode: WatchOrderMode) => {
+    setWatchOrderMode(mode);
+    setFilters((prev) => ({
+      ...prev,
+      sort: mode === 'chronological' ? 'chronological' : 'release',
+    }));
+  }, []);
+
+  const clearFilters = useCallback(() => {
+    setFilters({
+      tier: 'all',
+      type: 'all',
+      phase: 'all',
+      hideWatched: false,
+      search: '',
+      sort: watchOrderMode === 'chronological' ? 'chronological' : 'release',
+    });
+  }, [watchOrderMode]);
+
+  const handleModalNavigate = useCallback(
+    (dir: 'prev' | 'next') => {
+      if (!selectedTitle) return;
+      const pool = filteredReleased.length > 0 ? filteredReleased : ARCHIVE_TITLES;
+      const idx = pool.findIndex((t) => t.id === selectedTitle.id);
+      if (idx === -1) return;
+      const next = dir === 'next' ? (idx + 1) % pool.length : (idx - 1 + pool.length) % pool.length;
+      setSelectedTitle(pool[next]);
+    },
+    [selectedTitle, filteredReleased]
+  );
+
+  const scrollTo = (id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.querySelector(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const hasActiveFilters =
+    filters.tier !== 'all' ||
+    filters.type !== 'all' ||
+    filters.phase !== 'all' ||
+    filters.hideWatched ||
+    filters.search.trim() !== '';
+
+  const tierBadgeClass = (tier: WatchTier) => {
+    switch (tier) {
+      case 'Must-watch':
+        return 'text-[#A34D35] border-[#A34D35]/50 bg-[#A34D35]/10';
+      case 'Recommended':
+        return 'text-[#29251F] border-[#8B3F2A] bg-[#8B3F2A]/20';
+      case 'Good to watch':
+        return 'text-[#776D60] border-[#D4C7B2] bg-[#EEE8DC]';
+      case 'Skippable':
+      default:
+        return 'text-[#776D60]/80 border-[#D4C7B2] bg-transparent';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F4F0E6] text-[#29251F] font-body antialiased selection:bg-[#A34D35] selection:text-[#F4F0E6]">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+        html { scroll-behavior: smooth; }
+        .font-heading { font-family: 'Space Grotesk', system-ui, sans-serif; }
+        .font-body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        @media (prefers-reduced-motion: reduce) {
+          html { scroll-behavior: auto; }
+          *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
+      {/* ==================== STICKY HEADER ==================== */}
+      <header className="sticky top-0 z-40 bg-[#F4F0E6]/95 backdrop-blur-sm border-b border-[#D4C7B2]">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Stark Archive Brand */}
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-3 group"
+          >
+            <span className="w-2.5 h-2.5 bg-[#A34D35] inline-block" />
+            <div className="leading-none">
+              <span className="font-heading text-sm sm:text-base font-semibold tracking-[0.14em] text-[#29251F] group-hover:text-[#A34D35] transition-colors">
+                STARK ARCHIVE
+              </span>
+              <span className="hidden sm:block text-[9px] uppercase tracking-[0.24em] text-[#776D60] mt-0.5">
+                DOOMSDAY PROTOCOL · REV.26
+              </span>
+            </div>
+          </a>
+
+          {/* Reference Navigation Links */}
+          <nav className="hidden md:flex items-center gap-7" aria-label="Primary Navigation">
+            {[
+              { label: 'Map', href: '#map' },
+              { label: 'Watch Order', href: '#watch-order' },
+              { label: 'Where to watch', href: '#where-to-watch' },
+              { label: 'Planner', href: '#planner' },
+              { label: 'Recap', href: '#recap' },
+            ].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollTo(link.href);
+                }}
+                className="font-heading text-xs uppercase tracking-[0.16em] text-[#776D60] hover:text-[#29251F] transition-colors"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Right CTA + Progress + Mobile Toggle */}
+          <div className="flex items-center gap-3">
+            <span className="hidden lg:inline-flex items-center gap-2 px-2.5 py-1 bg-[#E8E0D1] border border-[#D4C7B2] text-[11px] font-heading text-[#776D60] tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#737B64]" />
+              {stats.watchedCount}/{stats.total} · {stats.pct}%
+            </span>
+            <button
+              type="button"
+              onClick={() => scrollTo('#planner')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 bg-[#A34D35] text-[#F4F0E6] font-heading text-[11px] uppercase tracking-[0.16em] font-semibold hover:bg-[#8B3F2A] hover:text-[#F4F0E6] transition-colors"
+            >
+              Plan my marathon
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle menu"
+              className="md:hidden p-2 border border-[#D4C7B2] text-[#29251F] hover:border-[#A34D35]"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-[#D4C7B2] bg-[#E8E0D1] px-4 py-4 space-y-3">
+            {[
+              { label: 'Map', href: '#map' },
+              { label: 'Watch Order', href: '#watch-order' },
+              { label: 'Where to watch', href: '#where-to-watch' },
+              { label: 'Planner', href: '#planner' },
+              { label: 'Recap', href: '#recap' },
+            ].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollTo(link.href);
+                }}
+                className="block font-heading text-xs uppercase tracking-[0.18em] text-[#29251F] py-1.5"
+              >
+                {link.label}
+              </a>
+            ))}
+            <button
+              type="button"
+              onClick={() => scrollTo('#planner')}
+              className="w-full py-2.5 bg-[#A34D35] text-[#F4F0E6] font-heading text-xs uppercase tracking-[0.16em] font-semibold"
+            >
+              Plan my marathon
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main id="top">
+        {/* ==================== HERO & TIME BAR (MATCHES REFERENCE SCREENSHOT) ==================== */}
+        <section className="pt-10 pb-2 sm:pt-14 border-b border-[#D4C7B2]">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+            {/* Breadcrumb */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-5 text-[11px] font-heading tracking-[0.06em] text-[#776D60]">
+              <span>
+                Stark Archive / Guides / <span className="text-[#29251F]">Avengers: Doomsday</span>
+              </span>
+              <span className="hidden sm:inline text-[10px] uppercase tracking-[0.2em]">REV. 2026</span>
+            </div>
+
+            {/* Hero Headline & Lead */}
+            <div className="max-w-2xl pb-8 border-b border-[#D4C7B2] space-y-4">
+              <h1 className="font-heading text-5xl sm:text-6xl lg:text-[68px] font-bold tracking-[-0.03em] leading-[0.95] text-[#29251F] uppercase">
+                ROAD TO
+                <span className="block text-[#A34D35]">DOOMSDAY</span>
+              </h1>
+              <p className="text-sm sm:text-base text-[#776D60] leading-relaxed max-w-xl">
+                Every Marvel film and series before <strong className="text-[#29251F] font-medium">Avengers: Doomsday</strong>,
+                plotted on one map. Find what matters, skip what doesn’t, and track what you’ve already seen.
+              </p>
+            </div>
+
+            {/* Hairline-Divided Time Bar + Stat Ledger (Stacks on mobile, 4-col bar on lg+) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#D4C7B2]">
+              {/* Until Release Time Bar */}
+              <div className="lg:col-span-5 py-6 lg:pr-8 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-[#776D60]">Until release</span>
+                  <div className="inline-flex items-center p-0.5 rounded-full bg-[#E8E0D1] border border-[#D4C7B2]">
+                    <button
+                      type="button"
+                      onClick={() => setReleaseRegion('intl')}
+                      className={`px-3 py-1 rounded-full text-[11px] font-heading transition-colors ${
+                        releaseRegion === 'intl'
+                          ? 'bg-[#A34D35] text-[#F4F0E6] font-semibold'
+                          : 'text-[#776D60] hover:text-[#29251F]'
+                      }`}
+                    >
+                      Intl 17 Dec
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReleaseRegion('us')}
+                      className={`px-3 py-1 rounded-full text-[11px] font-heading transition-colors ${
+                        releaseRegion === 'us'
+                          ? 'bg-[#A34D35] text-[#F4F0E6] font-semibold'
+                          : 'text-[#776D60] hover:text-[#29251F]'
+                      }`}
+                    >
+                      US 18 Dec
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-baseline gap-4 pt-1">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-heading text-3xl sm:text-4xl font-bold text-[#29251F] tabular-nums">
+                      {cdDays}
+                    </span>
+                    <span className="text-xs text-[#776D60]">days</span>
+                  </div>
+                  <div className="font-heading text-3xl sm:text-4xl font-bold text-[#29251F] tabular-nums tracking-[0.02em]">
+                    {String(cdHours).padStart(2, '0')}
+                    <span className="text-[#776D60]/60 mx-1">:</span>
+                    {String(cdMins).padStart(2, '0')}
+                    <span className="text-[#776D60]/60 mx-1">:</span>
+                    {String(cdSecs).padStart(2, '0')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Titles on the map */}
+              <div className="lg:col-span-2 py-5 lg:py-6 lg:px-7 flex lg:flex-col items-baseline lg:items-start justify-between">
+                <p className="text-xs text-[#776D60]">Titles on the map</p>
+                <p className="lg:mt-3 font-heading text-3xl sm:text-4xl font-bold text-[#29251F] tabular-nums">
+                  {stats.total}
+                </p>
+              </div>
+
+              {/* Must-watch */}
+              <div className="lg:col-span-2 py-5 lg:py-6 lg:px-7 flex lg:flex-col items-baseline lg:items-start justify-between">
+                <p className="text-xs text-[#776D60]">Must-watch</p>
+                <p className="lg:mt-3 font-heading text-3xl sm:text-4xl font-bold text-[#A34D35] tabular-nums">
+                  {stats.mustWatchCount}
+                </p>
+              </div>
+
+              {/* You've watched */}
+              <div className="lg:col-span-3 py-5 lg:py-6 lg:pl-7 flex lg:flex-col items-baseline lg:items-start justify-between">
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-[#776D60]">You’ve watched</p>
+                  <span className="text-[11px] font-heading text-[#737B64] tabular-nums">{stats.pct}%</span>
+                </div>
+                <p className="lg:mt-3 font-heading text-3xl sm:text-4xl font-bold text-[#737B64] tabular-nums">
+                  {stats.watchedCount}
+                  <span className="text-xl text-[#776D60] font-normal">/{stats.total}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== INTERACTIVE MAP & FILTER BAR ==================== */}
+        <section id="map" className="py-10 sm:py-14 border-b border-[#D4C7B2]">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+            {/* Reference-Matched Filter Strip */}
+            <div className="p-4 bg-[#E8E0D1] border border-[#D4C7B2] space-y-4">
+              <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+                {/* Tier filter pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'all', label: 'All titles' },
+                      { id: 'Must-watch', label: 'Must-watch' },
+                      { id: 'Recommended', label: 'Recommended' },
+                      { id: 'Good to watch', label: 'Good to watch' },
+                      { id: 'Skippable', label: 'Skippable' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFilters((p) => ({ ...p, tier: opt.id }))}
+                      className={`px-3 py-1.5 text-[11px] font-heading uppercase tracking-[0.14em] border transition-colors ${
+                        filters.tier === opt.id
+                          ? 'bg-[#A34D35] text-[#F4F0E6] border-[#A34D35] font-semibold'
+                          : 'bg-[#F4F0E6] text-[#776D60] border-[#D4C7B2] hover:text-[#29251F]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Type filter + Hide Watched */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex border border-[#D4C7B2] bg-[#F4F0E6]">
+                    {(
+                      [
+                        { id: 'all', label: 'Films & series' },
+                        { id: 'movie', label: 'Films' },
+                        { id: 'series', label: 'Series' },
+                        { id: 'special', label: 'Specials' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setFilters((p) => ({ ...p, type: opt.id }))}
+                        className={`px-2.5 py-1.5 text-[11px] font-heading uppercase tracking-[0.12em] transition-colors ${
+                          filters.type === opt.id
+                            ? 'bg-[#EEE8DC] text-[#A34D35]'
+                            : 'text-[#776D60] hover:text-[#29251F]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setFilters((p) => ({ ...p, hideWatched: !p.hideWatched }))}
+                    className={`px-3 py-1.5 text-[11px] font-heading uppercase tracking-[0.14em] border transition-colors inline-flex items-center gap-1.5 ${
+                      filters.hideWatched
+                        ? 'bg-[#737B64] text-[#F4F0E6] border-[#737B64] font-semibold'
+                        : 'bg-[#F4F0E6] text-[#776D60] border-[#D4C7B2] hover:text-[#29251F]'
+                    }`}
+                  >
+                    {filters.hideWatched ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    Hide watched
+                  </button>
+                </div>
+              </div>
+
+              {/* Second row: Phase pills + Order Switcher + Search */}
+              <div className="pt-3 border-t border-[#D4C7B2] flex flex-col xl:flex-row gap-3 xl:items-center justify-between">
+                {/* Phase filter strip */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFilters((p) => ({ ...p, phase: 'all' }))}
+                    className={`px-2.5 py-1 text-[10px] font-heading uppercase tracking-[0.16em] border transition-colors ${
+                      filters.phase === 'all'
+                        ? 'border-[#A34D35] text-[#A34D35] bg-[#EEE8DC]'
+                        : 'border-[#D4C7B2] text-[#776D60] hover:text-[#29251F]'
+                    }`}
+                  >
+                    All Phases
+                  </button>
+                  {stats.byPhase.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() =>
+                        setFilters((prev) => ({ ...prev, phase: prev.phase === p.id ? 'all' : p.id }))
+                      }
+                      className={`px-2.5 py-1 text-[10px] font-heading uppercase tracking-[0.14em] border transition-colors inline-flex items-center gap-1.5 ${
+                        filters.phase === p.id
+                          ? 'border-[#A34D35] text-[#29251F] bg-[#EEE8DC]'
+                          : 'border-[#D4C7B2] text-[#776D60] hover:text-[#29251F]'
+                      }`}
+                    >
+                      <span>{p.id}</span>
+                      <span className={p.pct === 100 ? 'text-[#737B64]' : 'text-[#776D60]/70'}>
+                        {p.done}/{p.total}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Search + Order Switcher */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative flex-1 sm:w-56">
+                    <Search className="w-3.5 h-3.5 text-[#776D60] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      ref={searchRef}
+                      type="text"
+                      value={filters.search}
+                      onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
+                      placeholder="Search archive..."
+                      aria-label="Search MCU archive"
+                      className="w-full pl-8 pr-7 py-1.5 bg-[#F4F0E6] border border-[#D4C7B2] focus:border-[#A34D35] focus:outline-none text-xs text-[#29251F] placeholder:text-[#776D60]/70"
+                    />
+                    {filters.search && (
+                      <button
+                        type="button"
+                        onClick={() => setFilters((p) => ({ ...p, search: '' }))}
+                        aria-label="Clear search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#776D60] hover:text-[#29251F]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Release vs Chronological toggle */}
+                  <div className="inline-flex border border-[#D4C7B2] bg-[#F4F0E6]">
+                    <button
+                      type="button"
+                      onClick={() => handleWatchOrderChange('release')}
+                      className={`px-2.5 py-1.5 text-[10px] font-heading uppercase tracking-[0.14em] ${
+                        watchOrderMode === 'release'
+                          ? 'bg-[#A34D35] text-[#F4F0E6] font-semibold'
+                          : 'text-[#776D60] hover:text-[#29251F]'
+                      }`}
+                    >
+                      Release
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleWatchOrderChange('chronological')}
+                      className={`px-2.5 py-1.5 text-[10px] font-heading uppercase tracking-[0.14em] ${
+                        watchOrderMode === 'chronological'
+                          ? 'bg-[#A34D35] text-[#F4F0E6] font-semibold'
+                          : 'text-[#776D60] hover:text-[#29251F]'
+                      }`}
+                    >
+                      Chronological
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive Two-Track Horizontal Map */}
+            <RoadMapCanvas
+              allTitles={ARCHIVE_TITLES}
+              visibleIds={visibleIds}
+              watchedSet={watchedSet}
+              selectedId={selectedTitle?.id || null}
+              onSelectTitle={setSelectedTitle}
+            />
+          </div>
+        </section>
+
+        {/* ==================== WATCH ORDER CATALOGUE ==================== */}
+        <section id="watch-order" className="py-12 sm:py-16 border-b border-[#D4C7B2]">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+            {/* Catalogue Header + Full-Width Progress Bar (matches reference screenshot) */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5">
+              <div>
+                <p className="text-[10px] font-heading uppercase tracking-[0.22em] text-[#A34D35] mb-1">
+                  {watchOrderMode === 'chronological' ? 'IN-UNIVERSE CHRONOLOGICAL ORDER' : 'CURATED RELEASE ORDER'}
+                </p>
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#29251F]">
+                    Watch order
+                  </h2>
+                  <span className="text-xs text-[#776D60] tabular-nums">
+                    {filteredReleased.length} of {stats.total} shown
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+
+                {/* Sort Select */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#E8E0D1] border border-[#D4C7B2] text-xs">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-[#776D60]" />
+                  <select
+                    aria-label="Sort titles"
+                    value={filters.sort}
+                    onChange={(e) => {
+                      const val = e.target.value as SortOption;
+                      setFilters((p) => ({ ...p, sort: val }));
+                      if (val === 'chronological') setWatchOrderMode('chronological');
+                      if (val === 'release') setWatchOrderMode('release');
+                    }}
+                    className="bg-transparent text-xs font-heading text-[#29251F] focus:outline-none cursor-pointer"
+                  >
+                    <option value="release" className="bg-[#E8E0D1]">Release order</option>
+                    <option value="chronological" className="bg-[#E8E0D1]">Chronological</option>
+                    <option value="oldest" className="bg-[#E8E0D1]">Oldest first</option>
+                    <option value="newest" className="bg-[#E8E0D1]">Newest first</option>
+                  </select>
+                </div>
+
+                {/* Grid / List switcher */}
+                <div className="inline-flex border border-[#D4C7B2] bg-[#E8E0D1]">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    aria-label="Grid view"
+                    className={`p-2 ${viewMode === 'grid' ? 'bg-[#EEE8DC] text-[#A34D35]' : 'text-[#776D60]'}`}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    aria-label="List view"
+                    className={`p-2 ${viewMode === 'list' ? 'bg-[#EEE8DC] text-[#A34D35]' : 'text-[#776D60]'}`}
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {stats.watchedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowResetConfirm(true)}
+                    className="px-3 py-2 bg-[#E8E0D1] border border-[#D4C7B2] hover:border-[#A34D35] text-[11px] font-heading uppercase tracking-[0.14em] text-[#776D60] hover:text-[#29251F] inline-flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Reference Progress Strip: "Your progress" left, "0% · ~171h left" right, thin bar below */}
+            <div className="pb-6 mb-2 border-b border-[#D4C7B2]">
+              <div className="flex items-center justify-between text-xs mb-2.5">
+                <span className="text-[#776D60]">Your progress</span>
+                <span className="text-[#776D60] tabular-nums">
+                  <strong className="font-heading text-[#29251F]">{stats.pct}%</strong> · ~
+                  {Math.round(stats.remainingMinutes / 60)}h left
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[#E8E0D1] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#A34D35] transition-all duration-300"
+                  style={{ width: `${stats.pct}%` }}
+                />
+              </div>
+            </div>
+
+            {watchOrderMode === 'chronological' && (
+              <div className="mb-8 p-4 bg-[#E8E0D1] border border-[#D4C7B2] border-l-2 border-l-[#A34D35] flex items-start gap-3 text-xs text-[#776D60]">
+                <AlertCircle className="w-4 h-4 text-[#A34D35] shrink-0 mt-0.5" />
+                <span>
+                  <strong className="text-[#29251F]">Chronological Advisory:</strong> In-universe order places
+                  prequels like <em>Captain Marvel</em> and <em>Black Widow</em> earlier, which may contain
+                  post-credits spoilers for later releases. Release order is recommended for first-time viewers.
+                </span>
+              </div>
+            )}
+
+            {/* Empty State */}
+            {filteredReleased.length === 0 ? (
+              <div className="py-16 text-center bg-[#E8E0D1] border border-[#D4C7B2] space-y-4">
+                <p className="font-heading text-xl text-[#29251F]">No matching archive entries</p>
+                <p className="text-xs text-[#776D60]">Clear active filters or adjust your search query.</p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="px-5 py-2 bg-[#A34D35] text-[#F4F0E6] font-heading text-xs uppercase tracking-[0.16em] font-semibold"
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+            ) : viewMode === 'grid' ? (
+              /* Compact Small Poster Grid */
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pt-4">
+                {filteredReleased.map((item) => {
+                  const isWatched = watchedSet.has(item.id);
+                  return (
+                    <article
+                      key={item.id}
+                      className={`group flex flex-col justify-between bg-[#E8E0D1] border transition-colors ${
+                        isWatched
+                          ? 'border-[#737B64]/60'
+                          : 'border-[#D4C7B2] hover:border-[#A34D35]/70'
+                      }`}
+                    >
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTitle(item)}
+                          className="block w-full text-left focus:outline-none p-2 pb-0"
+                        >
+                          <PosterCover item={item} posterUrl={posterMap[item.id]} isWatched={isWatched} />
+                        </button>
+
+                        <div className="p-2.5 space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTitle(item)}
+                            className="block w-full text-left focus:outline-none"
+                          >
+                            <h3 className="font-heading text-xs sm:text-[13px] font-semibold text-[#29251F] group-hover:text-[#A34D35] transition-colors leading-snug line-clamp-2 min-h-[2.4em]">
+                              {item.title}
+                            </h3>
+                          </button>
+
+                          <p className="text-[10px] text-[#776D60] truncate">
+                            {item.year} · {item.durationLabel}
+                          </p>
+
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-heading border ${tierBadgeClass(item.tier)}`}>
+                            {item.tier}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="px-2.5 pb-2.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleWatched(item.id)}
+                          className={`w-full py-1.5 text-[10px] font-heading uppercase tracking-[0.12em] font-medium border transition-colors inline-flex items-center justify-center gap-1 ${
+                            isWatched
+                              ? 'bg-[#737B64] text-[#F4F0E6] border-[#737B64]'
+                              : 'bg-[#F4F0E6] text-[#776D60] border-[#D4C7B2] hover:border-[#A34D35] hover:text-[#29251F]'
+                          }`}
+                        >
+                          {isWatched ? <Check className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                          {isWatched ? 'Watched' : 'Watch'}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Compact Editorial List Rows (Faithful to Reference Screenshot 2) */
+              <div className="divide-y divide-[#D4C7B2] border-b border-[#D4C7B2]">
+                {filteredReleased.map((item) => {
+                  const isWatched = watchedSet.has(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      className="group py-4 flex items-center gap-4 sm:gap-5 hover:bg-[#E8E0D1]/50 px-2 sm:px-3 -mx-2 sm:-mx-3 transition-colors"
+                    >
+                      {/* Small 2:3 Official Poster Thumbnail */}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTitle(item)}
+                        className="w-[62px] sm:w-[70px] shrink-0 focus:outline-none"
+                      >
+                        <PosterCover item={item} posterUrl={posterMap[item.id]} isWatched={isWatched} />
+                      </button>
+
+                      {/* Title + Single-Line Meta + Compact Pills */}
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTitle(item)}
+                          className="text-left block focus:outline-none"
+                        >
+                          <h3 className="font-heading text-[15px] sm:text-[17px] font-semibold text-[#29251F] group-hover:text-[#A34D35] transition-colors truncate">
+                            {item.title}
+                          </h3>
+                        </button>
+
+                        <p className="text-xs text-[#776D60]">
+                          {item.year} · {item.type === 'movie' ? 'Film' : item.type === 'series' ? 'Series' : 'Special'} ·{' '}
+                          {item.durationLabel}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-heading font-medium border ${tierBadgeClass(
+                              item.tier
+                            )}`}
+                          >
+                            {item.tier}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-heading border border-[#D4C7B2] bg-[#E8E0D1] text-[#776D60]">
+                            {item.streamingNote.split('/')[0].trim()}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Compact Right Watch Toggle */}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleWatched(item.id)}
+                          aria-label={isWatched ? `Unmark ${item.title} as watched` : `Mark ${item.title} as watched`}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-heading font-medium border transition-colors inline-flex items-center gap-1.5 ${
+                            isWatched
+                              ? 'bg-[#737B64] text-[#F4F0E6] border-[#737B64]'
+                              : 'bg-[#E8E0D1] text-[#776D60] border-[#D4C7B2] hover:border-[#A34D35] hover:text-[#29251F]'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">{isWatched ? 'Watched' : 'Mark watched'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Upcoming Finale & Officially Announced Slate */}
+            <div className="mt-14 pt-10 border-t border-[#D4C7B2]">
+              <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+                <div>
+                  <p className="text-[10px] font-heading uppercase tracking-[0.22em] text-[#A34D35]">
+                    OFFICIALLY ANNOUNCED · UPCOMING
+                  </p>
+                  <h3 className="font-heading text-2xl font-semibold text-[#29251F] mt-1">
+                    The Finale &amp; Beyond
+                  </h3>
+                </div>
+                <span className="text-xs text-[#776D60]">Not counted toward watched completion until release</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {upcomingTitles.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-5 bg-[#E8E0D1] border border-[#A34D35]/50 flex gap-5 items-start"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTitle(item)}
+                      className="w-24 shrink-0"
+                    >
+                      <PosterCover item={item} posterUrl={posterMap[item.id]} isWatched={false} />
+                    </button>
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-heading uppercase tracking-[0.2em] text-[#A34D35]">
+                        #{item.num} · {item.durationLabel}
+                      </span>
+                      <button type="button" onClick={() => setSelectedTitle(item)} className="text-left block">
+                        <h4 className="font-heading text-xl font-semibold text-[#29251F] hover:text-[#A34D35]">
+                          {item.title}
+                        </h4>
+                      </button>
+                      <p className="text-xs text-[#776D60] leading-relaxed">{item.summary}</p>
+                      <p className="text-[11px] text-[#29251F]/80 pt-1">Directed by {item.directorOrCreator}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== WHERE TO WATCH (MIRRORS REFERENCE) ==================== */}
+        <section id="where-to-watch" className="py-12 sm:py-16 border-b border-[#D4C7B2]">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-8">
+              <p className="text-[10px] font-heading uppercase tracking-[0.22em] text-[#A34D35] mb-1">
+                DISTRIBUTION DIRECTORY
+              </p>
+              <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#29251F]">
+                Where to watch
+              </h2>
+              <p className="mt-2 text-sm text-[#776D60] leading-relaxed">
+                Nearly the entire Marvel Cinematic Universe and legacy X-Men catalogue streams in one home,
+                with a few rights exceptions for Sony Pictures and Universal releases.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="p-6 bg-[#E8E0D1] border border-[#D4C7B2] space-y-3">
+                <span className="text-[10px] font-heading uppercase tracking-[0.2em] text-[#737B64]">
+                  PRIMARY STREAMING HOME
+                </span>
+                <h3 className="font-heading text-xl font-semibold text-[#29251F]">Disney+ / JioHotstar</h3>
+                <p className="text-xs sm:text-sm text-[#776D60] leading-relaxed">
+                  Streams every Marvel Studios feature film, all official Disney+ original series and specials,
+                  and the 20th Century Fox X-Men films included on this map.
+                </p>
+              </div>
+
+              <div className="p-6 bg-[#E8E0D1] border border-[#D4C7B2] space-y-3">
+                <span className="text-[10px] font-heading uppercase tracking-[0.2em] text-[#A34D35]">
+                  CHECK ELSEWHERE
+                </span>
+                <h3 className="font-heading text-xl font-semibold text-[#29251F]">
+                  Spider-Man Films &amp; The Incredible Hulk
+                </h3>
+                <p className="text-xs sm:text-sm text-[#776D60] leading-relaxed">
+                  <em>Spider-Man: Homecoming</em>, <em>Far From Home</em>, <em>No Way Home</em>, and{' '}
+                  <em>Brand New Day</em> are Sony Pictures releases whose streaming platforms vary by region.
+                  <em> The Incredible Hulk</em> rights also vary outside Disney+.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== MARATHON PLANNER (SIGNATURE REFERENCE FEATURE) ==================== */}
+        <section id="planner" className="py-12 sm:py-16 border-b border-[#D4C7B2] bg-[#E8E0D1]/35">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-8">
+              <p className="text-[10px] font-heading uppercase tracking-[0.22em] text-[#A34D35] mb-1">
+                RUNTIME BALANCING ENGINE
+              </p>
+              <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#29251F]">
+                Plan your marathon
+              </h2>
+              <p className="mt-2 text-sm text-[#776D60] leading-relaxed">
+                Choose how many days you have and how much you want to watch. We split the list by runtime so
+                every day is roughly the same length. Titles you’ve marked as watched are automatically left out.
+              </p>
+            </div>
+
+            {/* Planner Controls */}
+            <div className="p-5 sm:p-6 bg-[#E8E0D1] border border-[#D4C7B2] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-6">
+              {/* Days Stepper */}
+              <div className="lg:col-span-4 space-y-2">
+                <label className="block text-[10px] font-heading uppercase tracking-[0.2em] text-[#776D60]">
+                  Days you have
+                </label>
+                <div className="inline-flex items-center border border-[#D4C7B2] bg-[#F4F0E6]">
+                  <button
+                    type="button"
+                    onClick={() => setMarathonDays((d) => Math.max(1, d - 1))}
+                    aria-label="Decrease days"
+                    className="p-3 text-[#29251F] hover:text-[#A34D35] border-r border-[#D4C7B2]"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="px-6 font-heading text-xl font-semibold text-[#29251F] tabular-nums">
+                    {marathonDays}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMarathonDays((d) => Math.min(60, d + 1))}
+                    aria-label="Increase days"
+                    className="p-3 text-[#29251F] hover:text-[#A34D35] border-l border-[#D4C7B2]"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scope Selector */}
+              <div className="lg:col-span-8 space-y-2">
+                <span className="block text-[10px] font-heading uppercase tracking-[0.2em] text-[#776D60]">
+                  What to watch
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {(
+                    [
+                      { id: 'must-watch', label: 'Must-watch only', count: `${stats.mustWatchCount} titles` },
+                      {
+                        id: 'recommended',
+                        label: 'Must-watch + recommended',
+                        count: `${stats.recPlusMustCount} titles`,
+                      },
+                      { id: 'everything', label: 'Everything', count: `${stats.total} titles` },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setMarathonScope(opt.id)}
+                      className={`p-3 text-left border transition-colors ${
+                        marathonScope === opt.id
+                          ? 'bg-[#EEE8DC] border-[#A34D35] text-[#29251F]'
+                          : 'bg-[#F4F0E6] border-[#D4C7B2] text-[#776D60] hover:text-[#29251F]'
+                      }`}
+                    >
+                      <p className="font-heading text-xs font-semibold">{opt.label}</p>
+                      <p className="text-[11px] text-[#776D60] mt-0.5">{opt.count}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Summary Strip */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#776D60]">
+              <span>
+                <strong className="font-heading text-base text-[#A34D35] mr-2">
+                  {formatDuration(marathon.avgPerDay)} / day
+                </strong>
+                {marathon.totalTitles} remaining titles · {Math.round(marathon.totalMinutes / 60)} hours in total
+              </span>
+              <span className="text-[10px] font-heading uppercase tracking-[0.16em]">
+                Click any title to inspect or mark watched
+              </span>
+            </div>
+
+            {/* Day-by-Day Schedule Table */}
+            {marathon.schedule.length === 0 ? (
+              <div className="p-8 bg-[#E8E0D1] border border-[#737B64] text-center">
+                <p className="font-heading text-lg text-[#737B64]">
+                  All titles in this tier are already marked as watched. You’re ready for Doomsday.
+                </p>
+              </div>
+            ) : (
+              <div className="bg-[#E8E0D1] border border-[#D4C7B2] overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#D4C7B2] bg-[#EEE8DC]/70 text-[10px] font-heading uppercase tracking-[0.2em] text-[#776D60]">
+                      <th className="py-3 px-4 w-28">Day</th>
+                      <th className="py-3 px-4">Watch</th>
+                      <th className="py-3 px-4 text-right w-28">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#D4C7B2] text-xs sm:text-sm">
+                    {marathon.schedule.map((row) => (
+                      <tr key={row.day} className="hover:bg-[#EEE8DC]/40 transition-colors">
+                        <td className="py-3.5 px-4 font-heading font-semibold text-[#776D60] align-top">
+                          Day {row.day}
+                        </td>
+                        <td className="py-3.5 px-4 space-y-1.5">
+                          {row.items.map((item) => (
+                            <div key={item.id} className="flex items-center justify-between gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTitle(item)}
+                                className="text-left text-[#29251F] hover:text-[#A34D35] transition-colors"
+                              >
+                                <span className="text-[#776D60] mr-1.5 tabular-nums">{item.num}.</span>
+                                {item.title}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleWatched(item.id)}
+                                className="text-[10px] font-heading uppercase tracking-[0.14em] text-[#776D60] hover:text-[#737B64] shrink-0"
+                              >
+                                Mark done
+                              </button>
+                            </div>
+                          ))}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-heading text-[#776D60] tabular-nums align-top">
+                          {formatDuration(row.totalMinutes)}
+                        </td>
+                      </tr>
+                    ))}
+                    <tr className="bg-[#EEE8DC]/60">
+                      <td className="py-3.5 px-4 font-heading font-semibold text-[#A34D35]">Release</td>
+                      <td className="py-3.5 px-4 font-heading font-semibold text-[#29251F]">
+                        Avengers: Doomsday
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-heading text-[#A34D35]">In cinemas</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ==================== THE STORY SO FAR (4-PART RECAP) ==================== */}
+        <section id="recap" className="py-12 sm:py-16 border-b border-[#D4C7B2]">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-10">
+              <p className="text-[10px] font-heading uppercase tracking-[0.22em] text-[#A34D35] mb-1">
+                EXECUTIVE BRIEFING
+              </p>
+              <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#29251F]">
+                The story so far
+              </h2>
+              <p className="mt-2 text-sm text-[#776D60]">
+                New to the MCU, or been away a while? Here’s the whole saga in four parts.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {SAGA_RECAP.map((part) => (
+                <div key={part.code} className="p-6 bg-[#E8E0D1] border border-[#D4C7B2] flex flex-col gap-3">
+                  <div className="flex items-center justify-between text-[10px] font-heading uppercase tracking-[0.2em]">
+                    <span className="text-[#A34D35]">{part.code}</span>
+                    <span className="text-[#776D60]">{part.era}</span>
+                  </div>
+                  <h3 className="font-heading text-lg font-semibold text-[#29251F]">{part.title}</h3>
+                  <p className="text-xs sm:text-sm text-[#776D60] leading-relaxed">{part.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ==================== FOOTER ==================== */}
+      <footer className="py-10 sm:py-12 bg-[#F4F0E6]">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#D4C7B2]">
+            <div className="flex items-center gap-3">
+              <span className="w-2 h-2 bg-[#A34D35]" />
+              <span className="font-heading text-sm font-semibold tracking-[0.16em] text-[#29251F]">
+                STARK ARCHIVE · ROAD TO DOOMSDAY
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-6 text-[11px] font-heading uppercase tracking-[0.16em] text-[#776D60]">
+              <button type="button" onClick={() => scrollTo('#map')} className="hover:text-[#29251F]">Map</button>
+              <button type="button" onClick={() => scrollTo('#watch-order')} className="hover:text-[#29251F]">Watch Order</button>
+              <button type="button" onClick={() => scrollTo('#planner')} className="hover:text-[#29251F]">Planner</button>
+              <button type="button" onClick={() => scrollTo('#recap')} className="hover:text-[#29251F]">Recap</button>
+            </div>
+          </div>
+          <p className="text-xs text-[#776D60] leading-relaxed max-w-4xl">
+            An unofficial fan-made archive inspired by Road to Doomsday. Not affiliated with or endorsed by
+            Marvel Studios or Disney. Avengers: Doomsday releases December 17, 2026 internationally and
+            December 18, 2026 in the United States. Runtimes are approximate.
+          </p>
+        </div>
+      </footer>
+
+      {/* Detail Modal */}
+      <TitleModal
+        item={selectedTitle}
+        posterUrl={selectedTitle ? posterMap[selectedTitle.id] : undefined}
+        isWatched={selectedTitle ? watchedSet.has(selectedTitle.id) : false}
+        onClose={() => setSelectedTitle(null)}
+        onToggleWatched={toggleWatched}
+        onNavigate={handleModalNavigate}
+      />
+
+      {/* Reset Progress Confirmation Dialog (In-Page, Sandbox-Safe) */}
+      {showResetConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#F4F0E6]/85"
+          onClick={() => setShowResetConfirm(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-confirm-heading"
+        >
+          <div
+            className="w-full max-w-md p-6 bg-[#E8E0D1] border border-[#D4C7B2] space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="reset-confirm-heading" className="font-heading text-xl font-semibold text-[#29251F]">
+              Reset viewing progress?
+            </h3>
+            <p className="text-sm text-[#776D60]">
+              This will clear all {stats.watchedCount} watched titles saved in your browser.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowResetConfirm(false)}
+                className="px-4 py-2 text-xs font-heading uppercase tracking-[0.16em] text-[#776D60] hover:text-[#29251F]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWatchedIds([]);
+                  setShowResetConfirm(false);
+                }}
+                className="px-5 py-2 text-xs font-heading uppercase tracking-[0.16em] font-semibold bg-[#A34D35] text-[#F4F0E6]"
+              >
+                Confirm Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
